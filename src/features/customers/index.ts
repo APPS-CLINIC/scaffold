@@ -11,6 +11,14 @@ export {
 } from './customerDetails/customerFmData.parts';
 export { CustomerGeneralDataView } from './customerDetails/CustomerGeneralDataView';
 export type { CustomerGeneralDataViewProps } from './customerDetails/CustomerGeneralDataView';
+export { CustomerLimitsView } from './customerLimits/CustomerLimitsView';
+export type { CustomerLimitsViewProps } from './customerLimits/CustomerLimitsView';
+export {
+  CUSTOMER_LIMITS_PARTS,
+  DEFAULT_CUSTOMER_LIMITS_PART,
+  findCustomerLimitsPart,
+  type CustomerLimitsPart,
+} from './customerLimits/customerLimits.parts';
 export { CustomerReviewsView } from './customerDetails/CustomerReviewsView';
 export type { CustomerReviewsViewProps } from './customerDetails/CustomerReviewsView';
 export {

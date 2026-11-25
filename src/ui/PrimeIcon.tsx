@@ -6,6 +6,7 @@ export type PrimeIconName =
   | 'briefcase'
   | 'building'
   | 'calendar'
+  | 'chart-bar'
   | 'chart-line'
   | 'check'
   | 'chevron-down'

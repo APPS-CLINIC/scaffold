@@ -98,9 +98,16 @@ export const customersDetailRoutes: readonly RouteObject[] = [
             element: placeholder('nav.customerDetail.monitoring'),
           },
           {
-            path: 'limits',
+            // One splat route: the part menu inside the page owns the last segment, so
+            // the parts stay out of the manifest sidebar tree.
+            path: 'limits/*',
             caseSensitive: true,
-            element: placeholder('nav.customerDetail.limits'),
+            lazy: async () => {
+              const { CustomerLimitsPage } =
+                await import('@/routes/pages/customers/CustomerLimitsPage');
+
+              return { Component: CustomerLimitsPage };
+            },
           },
           {
             path: 'products',

@@ -72,6 +72,10 @@ The full, indexed list lives in [`adr/README.md`](adr/README.md).
   which components of the limits table the scaffold already has, which are new,
   and which come from IWA.
 
+- [FM limits backend contract — Polish](fm-limits-backend-contract.pl.md) —
+  backend handover for the FM limits screen: the proposed requests, the
+  response shape with an example, and the points to agree.
+
 ## Pull request delivery notes
 
 - [PR #4 — Configurable contextual sidebar navigation](pull-requests/0004-contextual-sidebar-navigation.md)

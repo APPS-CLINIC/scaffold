@@ -5,6 +5,7 @@ export {
   Button,
   Card,
   ChipInput,
+  Chips,
   CustomizableDialog,
   DatePicker,
   DefinitionList,
