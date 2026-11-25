@@ -84,8 +84,8 @@ describe('FmLimitsView', () => {
       expect(section(name).getByText('Granted limit')).toBeInTheDocument();
       expect(section(name).getByText('Utilized limit')).toBeInTheDocument();
     }
-    expect(section('Settlement · Local').getByText('10,650,000.00 PLN')).toBeInTheDocument();
-    expect(section('Settlement · Local').getByText('6,070,500.00 PLN')).toBeInTheDocument();
+    expect(section('Settlement · Local').getByText('10,650,000 PLN')).toBeInTheDocument();
+    expect(section('Settlement · Local').getByText('6,070,500 PLN')).toBeInTheDocument();
   });
 
   it('expands one section into a table of its limits, in the order they arrived', async () => {
@@ -119,7 +119,7 @@ describe('FmLimitsView', () => {
     await user.click(screen.getByRole('button', { name: 'Collapse limits: Settlement · Local' }));
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(section('Settlement · Local').getByText('10,650,000.00 PLN')).toBeInTheDocument();
+    expect(section('Settlement · Local').getByText('10,650,000 PLN')).toBeInTheDocument();
   });
 
   it('shows every limit of a long group at once', async () => {
@@ -287,8 +287,43 @@ describe('FmLimitsView', () => {
     await user.click(screen.getByRole('button', { name: 'Rozwiń limity: Settlement · Lokalny' }));
 
     const shown = section('Settlement · Lokalny');
-    expect(shown.getByText(/^10\s650\s000,00 PLN$/)).toBeInTheDocument();
+    expect(shown.getByText(/^10\s650\s000 PLN$/)).toBeInTheDocument();
     expect(shown.getByRole('cell', { name: /^250\s000,00$/ })).toBeInTheDocument();
+  });
+
+  it('names the chips and the pre-settlement sections in Polish', async () => {
+    await i18n.changeLanguage('pl');
+    renderView();
+
+    const chips = within(screen.getByRole('group', { name: 'Filtr typów limitów' }));
+    for (const label of ['Wszystko', 'Settlement', 'Pre - settlement', 'Money Market']) {
+      expect(chips.getByText(label)).toBeInTheDocument();
+    }
+    expect(sectionNames().slice(2, 4)).toEqual([
+      'Pre - settlement · Lokalny',
+      'Pre - settlement · Globalny',
+    ]);
+  });
+
+  it('shows a whole total without decimals and keeps the decimals of any other total', () => {
+    const [first] = groups;
+    if (!first) throw new Error('The example response has no group.');
+    renderView({ groups: [{ ...first, grantedTotal: 1425, utilizedTotal: 1575.5 }] });
+
+    const shown = section('Settlement · Local');
+    expect(shown.getByText('1,425 PLN')).toBeInTheDocument();
+    expect(shown.getByText('1,575.50 PLN')).toBeInTheDocument();
+  });
+
+  it('puts the data line it is given above the chips', () => {
+    renderView({ dataAsOf: <p>As of: 12.06.2026</p> });
+
+    const line = screen.getByText('As of: 12.06.2026');
+    const chips = screen.getByRole('group', { name: 'Limit type filter' });
+    expect(line.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      expandAll().compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('holds the sections back while the limits load', () => {

@@ -43,19 +43,17 @@ export function CustomerFmLimits({ customerId }: CustomerFmLimitsProps) {
   };
 
   return (
-    <div className="mt-2 min-w-0">
-      <CustomerDataAsOf
-        fulfilledTimeStamp={asOf?.getTime() ?? limitsQuery.fulfilledTimeStamp}
-        onRefresh={limitsQuery.refetch}
-      />
-      <div className="mt-4 min-w-0">
-        <FmLimitsView
-          groups={limits.groups}
-          loading={isAwaitingData(limitsQuery)}
-          failed={limitsQuery.isError}
-          onExport={() => void handleExport()}
+    <FmLimitsView
+      dataAsOf={
+        <CustomerDataAsOf
+          fulfilledTimeStamp={asOf?.getTime() ?? limitsQuery.fulfilledTimeStamp}
+          onRefresh={limitsQuery.refetch}
         />
-      </div>
-    </div>
+      }
+      groups={limits.groups}
+      loading={isAwaitingData(limitsQuery)}
+      failed={limitsQuery.isError}
+      onExport={() => void handleExport()}
+    />
   );
 }

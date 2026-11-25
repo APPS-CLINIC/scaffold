@@ -79,8 +79,9 @@ export function FmLimitTable({ name, limits }: FmLimitTableProps) {
     <GenericDataTable<FmLimit>
       rows={limits}
       config={FM_LIMIT_TABLE_CONFIG}
-      // Every limit of the group is on one page, so the paginator stays hidden.
-      className="[&_.p-paginator]:hidden"
+      // Every limit of the group is on one page, so the paginator stays hidden. The rule it
+      // draws under the rows is kept.
+      className="border-b border-[var(--navigation-accent)] [&_.p-paginator]:hidden"
       totalRecords={limits.length}
       page={1}
       pageSize={Math.max(limits.length, 1)}

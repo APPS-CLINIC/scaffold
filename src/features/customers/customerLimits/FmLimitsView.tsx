@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Skeleton, TableActions } from '@/ui';
 import { FmLimitSection } from './FmLimitSection';
@@ -12,6 +12,8 @@ import { fmLimitGroupName } from './fmLimits.labels';
 import type { FmLimitGroup } from './fmLimits.types';
 
 export interface FmLimitsViewProps {
+  /** The line saying which day the limits are for; it shares its row with the actions. */
+  dataAsOf?: ReactNode;
   /** Every group of the customer, in display order. */
   groups: readonly FmLimitGroup[];
   loading?: boolean;
@@ -26,6 +28,7 @@ export interface FmLimitsViewProps {
  * of the URL. Sections start collapsed, and the switch expands the ones on screen.
  */
 export function FmLimitsView({
+  dataAsOf,
   groups,
   loading = false,
   failed = false,
@@ -44,26 +47,28 @@ export function FmLimitsView({
 
   return (
     <div className="min-w-0" aria-busy={loading || undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <FmLimitTypeFilter value={limitTypes} onChange={setLimitTypes} className="min-w-0" />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        {dataAsOf}
         <TableActions
+          className="ml-auto"
           expandableKeys={shownKeys}
           expandedKeys={expandedKeys}
           onExpandedKeysChange={setExpandedKeys}
           onExport={onExport}
         />
       </div>
+      <FmLimitTypeFilter value={limitTypes} onChange={setLimitTypes} className="mt-2 min-w-0" />
       {failed ? (
         <p role="alert" className="m-0 mt-4 text-sm text-[var(--text)]">
           {t('customers.details.limits.fm.error')}
         </p>
       ) : null}
       {loading ? (
-        <div aria-hidden="true" className="mt-4 space-y-4">
+        <div aria-hidden="true" className="mt-8 space-y-4">
           {[0, 1, 2].map((placeholder) => (
             <div key={placeholder} className="rounded border border-[var(--border)] p-4">
               <Skeleton width={200} height={16} />
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-6 sm:grid-cols-2">
                 {[0, 1].map((total) => (
                   // The skeleton takes no styling props; the wrapping span owns its size.
                   <span key={total} className="block h-14 overflow-hidden rounded">
@@ -75,7 +80,7 @@ export function FmLimitsView({
           ))}
         </div>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-8 space-y-4">
           {shownGroups.map((group) => (
             <FmLimitSection
               key={group.key}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon } from 'primereact/icons/chevrondown';
 import { ActionLink, PrimeIcon, twMerge } from '@/ui';
 import { FmLimitTable } from './FmLimitTable';
-import { formatFmLimitAmount } from './fmLimits.formatters';
+import { formatFmLimitTotal } from './fmLimits.formatters';
 import type { FmLimitGroup } from './fmLimits.types';
 
 const TOTALS = [
@@ -68,7 +68,7 @@ export function FmLimitSection({ group, name, expanded, onToggle }: FmLimitSecti
         label={t('customers.details.limits.fm.showChart')}
         onClick={showChart}
       />
-      <dl className="m-0 mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+      <dl className="m-0 mt-3 grid min-w-0 gap-x-6 gap-y-3 sm:grid-cols-2">
         {TOTALS.map(({ field, labelKey }) => {
           const amount = group[field];
 
@@ -78,7 +78,7 @@ export function FmLimitSection({ group, name, expanded, onToggle }: FmLimitSecti
               <dd className="m-0 mt-1 break-words text-sm font-bold tabular-nums text-[var(--text)]">
                 {amount === null
                   ? t('customers.value.notAvailable')
-                  : `${formatFmLimitAmount(amount, locale)} ${group.totalCurrency}`}
+                  : `${formatFmLimitTotal(amount, locale)} ${group.totalCurrency}`}
               </dd>
             </div>
           );

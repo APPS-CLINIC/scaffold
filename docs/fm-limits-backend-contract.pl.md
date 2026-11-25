@@ -18,7 +18,7 @@ a dane przykładowe w
 
 1. Po wejściu na zakładkę „Limity FM” FE wysyła **jedno żądanie** i dostaje
    wszystkie typy limitów klienta.
-2. Chipsy (Wszystkie, Settlement, Pre-settlement, Money Market) filtrują
+2. Chipsy (Wszystko, Settlement, Pre - settlement, Money Market) filtrują
    **lokalnie**, po polu `limitType`. Kliknięcie chipsa nie wysyła żądania.
    Wybór nie trafia do adresu URL.
 3. FE pokazuje grupy i limity **w kolejności z odpowiedzi**. Nie sortuje, nie
