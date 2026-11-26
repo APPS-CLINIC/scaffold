@@ -22,8 +22,8 @@ one answer, labelled in the language of `Accept-Language`.
 Whether every customer response carries codes is not confirmed:
 
 - The TS status is read as its code, in the list and in the details, the way
-  the filter already sends it. In September 2026 the list sent a number from 1
-  to 3 instead; whether it still does is not confirmed.
+  the filter already sends it. In September 2026 the list sent a number
+  instead; whether it still does is not confirmed.
 - The test data has the customer type as a label ("Bank Inwestycyjny"), not as
   a code (`INVESTMENT_BANK`). What the service really sends is not confirmed.
 

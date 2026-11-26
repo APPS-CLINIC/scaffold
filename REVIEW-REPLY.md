@@ -294,7 +294,12 @@ status cell is the file `ActiveInactiveStatusCell.tsx`.
 > `https://<env>/api/v1/customers?page=0&size=10&sort=id%2CASC&tsPriceConditionStatus=STANDARD_CONTRACT_END_DATE`
 > So this as every other enum
 
-**Reply:**
+**Before pasting:** open the list in the company environment and look at
+`tsPriceConditionStatus` in one `GET /api/v1/customers` response. The swagger above describes
+the filter parameter, not the response. Paste the reply that matches what the response
+carries.
+
+**Reply, if the response carries the code:**
 
 You're right, I had not confirmed it. It was an assumption: the frontend type of the list
 response had this field as a number, and the dictionary labels start with "1 -" and "3 -".
@@ -302,11 +307,12 @@ I removed `toTsPriceConditionStatusCode`. The TS status is now a code like every
 the response type is `string | null`, the adapter does not touch it and the cell looks its
 label up in the dictionary.
 
-**Before pasting:** open the list in the company environment and look at
-`tsPriceConditionStatus` in one `GET /api/v1/customers` response. The swagger above describes
-the filter parameter, not the response. If the response still carries a number, the column
-shows that number (as it did before this PR) and the conversion has to come from the service
-or come back in the adapter. Say so in the thread instead of the reply above.
+**Reply, if the response still carries a number:**
+
+I checked the list response: `tsPriceConditionStatus` still comes as a number there, unlike
+the filter parameter from swagger. The order I mapped it by was a guess, so I removed
+`toTsPriceConditionStatusCode`. Until the list sends the code, the column shows the number,
+as it did before this PR. Can the list send the code like the details do?
 
 ## 17. Reviewer — `customerDetails.adapter.ts` (`mapTsPrice`)
 
