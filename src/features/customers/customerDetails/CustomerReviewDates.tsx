@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { STATIC_DICTIONARY } from '@/features/dictionaries';
 import type { MessageKey } from '@/i18n/messages/pl';
 import { ALL_DUE_DATES, filterByDueDate, type DueDateSelection } from '@/ui';
 import { CustomerDataAsOf } from './CustomerDataAsOf';
@@ -63,7 +64,7 @@ export function CustomerReviewDates({ customerId, dueDateWindows }: CustomerRevi
         date: null,
         value: (
           <CustomerDictionaryValue
-            dictionary="ts-price-condition-status"
+            dictionary={STATIC_DICTIONARY.tsPriceConditionStatus}
             code={details.tsPrice.tsPriceConditionStatus}
           />
         ),

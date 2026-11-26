@@ -6,13 +6,13 @@ const DEFAULT_LANGUAGE = 'pl';
 /** Dictionaries change with releases, not with what the user does, so they stay cached. */
 const DICTIONARY_CACHE_SECONDS = 60 * 60;
 
-/** The dictionaries `GET /api/dictionaries` serves, by the service's names. */
-export const STATIC_DICTIONARIES = [
-  'customer-status',
-  'customer-type',
-  'ts-price-condition-status',
-] as const;
-export type StaticDictionary = (typeof STATIC_DICTIONARIES)[number];
+/** The dictionaries `GET /api/dictionaries` serves; each value is the service's name for one. */
+export const STATIC_DICTIONARY = {
+  customerStatus: 'customer-status',
+  customerType: 'customer-type',
+  tsPriceConditionStatus: 'ts-price-condition-status',
+} as const;
+export type StaticDictionary = (typeof STATIC_DICTIONARY)[keyof typeof STATIC_DICTIONARY];
 
 export interface DictionaryEntry {
   code: string;

@@ -36,7 +36,7 @@ const investmentBankPage: PageResponse<CustomerResponse> = {
   content: [
     createCustomerResponseFixture(38109, 'NORTHERN INVESTMENT BANK S.A.', {
       type: 'INVESTMENT_BANK',
-      tsPriceConditionStatus: 3,
+      tsPriceConditionStatus: 'NO_CONTRACT_END_DATE',
     }),
   ],
   page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },

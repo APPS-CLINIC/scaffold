@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useDictionary } from '@/features/dictionaries';
+import { STATIC_DICTIONARY, useDictionary } from '@/features/dictionaries';
 import { Card, PrimeIcon, Skeleton, Status, useCustomIcon } from '@/ui';
 import { CustomerField, ValueSkeleton, type CustomerFieldRow } from './CustomerFields';
 import { isAwaitingData } from './customerDetails.api';
@@ -16,9 +16,23 @@ const CUSTOMER_GLYPH = <PrimeIcon name="briefcase" />;
 const SPLIT =
   'grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,max-content)_minmax(0,max-content)] lg:justify-start lg:gap-x-12';
 
+/** Holds the place of the status chip. */
+function StatusSkeleton() {
+  return (
+    <span className="block h-7 w-20 shrink-0" aria-hidden="true">
+      <span className="block h-6 overflow-hidden rounded">
+        <Skeleton width="100%" height="100%" borderRadius="inherit" />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The name and the status of the customer. The status label comes from the dictionary; without
+ * one the status is shown by its code.
+ */
 function SummaryHeader({ summary, empty }: { summary: CustomerSummary; empty: string }) {
-  const { t } = useTranslation();
-  const { labelOf } = useDictionary('customer-status');
+  const { labelOf, loading } = useDictionary(STATIC_DICTIONARY.customerStatus);
   const fullName = summary.fullName?.trim() ? summary.fullName : empty;
 
   return (
@@ -30,12 +44,15 @@ function SummaryHeader({ summary, empty }: { summary: CustomerSummary; empty: st
         {fullName}
       </h2>
       <div className="min-h-7">
-        {summary.status === 'ACTIVE' ? (
-          <Status type="active" label={labelOf('ACTIVE') ?? t('common.status.active')} />
-        ) : summary.status === 'ARCHIVAL' ? (
-          <Status type="disabled" label={labelOf('ARCHIVAL') ?? t('common.status.archival')} />
-        ) : (
+        {summary.status === null ? (
           <span className="text-sm text-[var(--text)]">{empty}</span>
+        ) : loading ? (
+          <StatusSkeleton />
+        ) : (
+          <Status
+            type={summary.status === 'ACTIVE' ? 'active' : 'disabled'}
+            label={labelOf(summary.status) ?? summary.status}
+          />
         )}
       </div>
     </div>
@@ -51,11 +68,7 @@ function SummaryHeaderSkeleton({ label }: { label: string }) {
           <Skeleton width="100%" height="100%" borderRadius="inherit" />
         </span>
       </span>
-      <span className="block h-7 w-20 shrink-0">
-        <span className="block h-6 overflow-hidden rounded">
-          <Skeleton width="100%" height="100%" borderRadius="inherit" />
-        </span>
-      </span>
+      <StatusSkeleton />
     </div>
   );
 }

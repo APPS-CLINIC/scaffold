@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pl } from '@/i18n/messages/pl';
-import { mapCustomerResponse, toTsPriceConditionStatusCode } from './customers.adapter';
+import { mapCustomerResponse } from './customers.adapter';
 import type { CustomerResponse } from './customers.types';
 
 const response: CustomerResponse = {
@@ -40,7 +40,11 @@ const response: CustomerResponse = {
 describe('customer response adapter', () => {
   it('normalizes backend status values without renaming response fields', () => {
     expect(
-      mapCustomerResponse({ ...response, tsPriceConditionStatus: 2, type: 'Bank Inwestycyjny' }),
+      mapCustomerResponse({
+        ...response,
+        tsPriceConditionStatus: 'NON_STANDARD_CONTRACT_END_DATE',
+        type: 'Bank Inwestycyjny',
+      }),
     ).toMatchObject({
       fullName: response.fullName,
       taxId: response.taxId,
@@ -48,21 +52,6 @@ describe('customer response adapter', () => {
       tsPriceConditionStatus: 'NON_STANDARD_CONTRACT_END_DATE',
       type: 'Bank Inwestycyjny',
     });
-  });
-
-  it('turns the TS status number the list sends into the code the dictionary knows', () => {
-    expect([1, 2, 3].map(toTsPriceConditionStatusCode)).toEqual([
-      'STANDARD_CONTRACT_END_DATE',
-      'NON_STANDARD_CONTRACT_END_DATE',
-      'NO_CONTRACT_END_DATE',
-    ]);
-  });
-
-  it('keeps a TS status that is already a code, and one outside the known numbers, as sent', () => {
-    expect(toTsPriceConditionStatusCode('NO_CONTRACT_END_DATE')).toBe('NO_CONTRACT_END_DATE');
-    expect(toTsPriceConditionStatusCode(7)).toBe('7');
-    expect(toTsPriceConditionStatusCode(0)).toBe('0');
-    expect(toTsPriceConditionStatusCode(null)).toBeNull();
   });
 
   it('maps the archival status case-insensitively', () => {

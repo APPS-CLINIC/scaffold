@@ -1,4 +1,5 @@
 import type { Customer } from '@/features/customers/customers.types';
+import { DictionaryCell, STATIC_DICTIONARY } from '@/features/dictionaries';
 import {
   DateRangeFilter,
   OverdueDateCell,
@@ -8,9 +9,9 @@ import {
   UnderlinedTextCell,
 } from '@/ui';
 import type { GenericDataTableConfig } from '@/ui';
-import { CustomerDictionaryCell, CustomerStatusCell } from './CustomerDictionaryCells';
 import { CustomerDictionaryFilter } from './CustomerDictionaryFilter';
 import { CustomerSearchFilter } from './CustomerSearchFilter';
+import { CustomerStatusCell } from './CustomerStatusCell';
 import {
   NO_ADVISOR_OPTION,
   NO_CORPORATE_GROUP_OPTION,
@@ -46,7 +47,9 @@ export const customerTableConfig = {
     {
       field: 'status',
       labelKey: 'customers.table.field.status',
-      filter: tableFilter(CustomerDictionaryFilter, { dictionary: 'customer-status' }),
+      filter: tableFilter(CustomerDictionaryFilter, {
+        dictionary: STATIC_DICTIONARY.customerStatus,
+      }),
       component: CustomerStatusCell,
       sortable: true,
       width: 112,
@@ -77,8 +80,10 @@ export const customerTableConfig = {
     {
       field: 'type',
       labelKey: 'customers.table.field.type',
-      filter: tableFilter(CustomerDictionaryFilter, { dictionary: 'customer-type' }),
-      component: (props) => <CustomerDictionaryCell {...props} dictionary="customer-type" />,
+      filter: tableFilter(CustomerDictionaryFilter, { dictionary: STATIC_DICTIONARY.customerType }),
+      component: (props) => (
+        <DictionaryCell {...props} dictionary={STATIC_DICTIONARY.customerType} />
+      ),
       sortable: true,
       width: 128,
     },
@@ -119,11 +124,11 @@ export const customerTableConfig = {
       field: 'tsPriceConditionStatus',
       labelKey: 'customers.table.field.tsPriceConditionStatus',
       filter: tableFilter(CustomerDictionaryFilter, {
-        dictionary: 'ts-price-condition-status',
+        dictionary: STATIC_DICTIONARY.tsPriceConditionStatus,
         noneOption: NO_TS_PRICE_CONDITION_STATUS_OPTION,
       }),
       component: (props) => (
-        <CustomerDictionaryCell {...props} dictionary="ts-price-condition-status" />
+        <DictionaryCell {...props} dictionary={STATIC_DICTIONARY.tsPriceConditionStatus} />
       ),
       sortable: true,
       width: 176,

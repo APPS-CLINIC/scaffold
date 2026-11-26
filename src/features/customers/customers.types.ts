@@ -69,15 +69,14 @@ export interface CustomerResponse {
   lendingRatingReviewDate: string | null;
   lendingRating: string | null;
   tsPriceConditionEndDate: string | null;
-  tsPriceConditionStatus: number | null;
+  tsPriceConditionStatus: string | null;
   type: string | null;
   status: string;
 }
 
-/** App-facing row: the status is normalized for reusable cells, the TS status is its code. */
-export interface Customer extends Omit<CustomerResponse, 'status' | 'tsPriceConditionStatus'> {
+/** App-facing row with the backend status label normalized for reusable cells. */
+export interface Customer extends Omit<CustomerResponse, 'status'> {
   status: CustomerStatus | null;
-  tsPriceConditionStatus: string | null;
 }
 
 /**

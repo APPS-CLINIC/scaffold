@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { STATIC_DICTIONARY } from '@/features/dictionaries';
 import {
   CustomerDetailSection,
   CustomerDictionaryValue,
@@ -45,7 +46,10 @@ export function CustomerGeneralDataView({ customerId }: CustomerGeneralDataViewP
     {
       labelKey: 'customers.details.generalData.field.customerType',
       value: (
-        <CustomerDictionaryValue dictionary="customer-type" code={details.basicData.customerType} />
+        <CustomerDictionaryValue
+          dictionary={STATIC_DICTIONARY.customerType}
+          code={details.basicData.customerType}
+        />
       ),
     },
     { labelKey: 'customers.details.generalData.field.sector', value: details.basicData.sector },

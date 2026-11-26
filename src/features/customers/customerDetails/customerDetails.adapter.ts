@@ -1,4 +1,3 @@
-import { toTsPriceConditionStatusCode } from '../customers.adapter';
 import type {
   CustomerAddress,
   CustomerAddresses,
@@ -142,8 +141,11 @@ function mapAddress(value: CustomerAddress | null): CustomerAddress | null {
 }
 
 function mapTsPrice(value: CustomerTsPriceResponse | null): CustomerTsPrice {
+  const status: unknown = value?.tsPriceConditionStatus;
+
   return {
-    tsPriceConditionStatus: toTsPriceConditionStatusCode(value?.tsPriceConditionStatus),
+    tsPriceConditionStatus:
+      typeof status === 'string' ? status : typeof status === 'number' ? String(status) : null,
     tsPriceConditionEndDate: value?.tsPriceConditionEndDate ?? null,
   };
 }
