@@ -3,11 +3,25 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { PrimeReactProvider } from 'primereact/api';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeStore } from '@/app/store';
 import i18n from '@/i18n';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { CustomerLimitsPage } from './CustomerLimitsPage';
+
+const NativeRequest = globalThis.Request;
+const TEST_ORIGIN = 'https://app.test';
+
+/**
+ * The router builds a request for every navigation and hands it the abort signal of the page.
+ * Not every runtime the tests run in accepts that signal, and the tests do not need it.
+ */
+class AbsoluteTestRequest extends NativeRequest {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    const requestInit = init ? { ...init, signal: undefined } : undefined;
+    super(typeof input === 'string' ? new URL(input, TEST_ORIGIN) : input, requestInit);
+  }
+}
 
 function renderAt(pathname: string) {
   const router = createMemoryRouter(
@@ -37,7 +51,12 @@ function renderAt(pathname: string) {
 const partMenu = () => screen.queryByRole('navigation', { name: 'Limit parts' });
 
 beforeEach(async () => {
+  vi.stubGlobal('Request', AbsoluteTestRequest);
   await i18n.changeLanguage('en');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('CustomerLimitsPage', () => {
