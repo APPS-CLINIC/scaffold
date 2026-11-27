@@ -40,12 +40,16 @@ const response: CustomerResponse = {
 describe('customer response adapter', () => {
   it('normalizes backend status values without renaming response fields', () => {
     expect(
-      mapCustomerResponse({ ...response, tsPriceConditionStatus: 2, type: 'Bank Inwestycyjny' }),
+      mapCustomerResponse({
+        ...response,
+        tsPriceConditionStatus: 'NON_STANDARD_CONTRACT_END_DATE',
+        type: 'Bank Inwestycyjny',
+      }),
     ).toMatchObject({
       fullName: response.fullName,
       taxId: response.taxId,
       status: 'ACTIVE',
-      tsPriceConditionStatus: 2,
+      tsPriceConditionStatus: 'NON_STANDARD_CONTRACT_END_DATE',
       type: 'Bank Inwestycyjny',
     });
   });

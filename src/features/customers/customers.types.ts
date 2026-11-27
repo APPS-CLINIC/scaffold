@@ -69,7 +69,7 @@ export interface CustomerResponse {
   lendingRatingReviewDate: string | null;
   lendingRating: string | null;
   tsPriceConditionEndDate: string | null;
-  tsPriceConditionStatus: number | null;
+  tsPriceConditionStatus: string | null;
   type: string | null;
   status: string;
 }

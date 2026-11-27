@@ -266,3 +266,110 @@ Tak, kojarzę. Przejrzałem całą aplikację, nie tylko ten PR. Z perspektywy f
    escapuje dane. Linki do nowej karty mają `noopener noreferrer`. W localStorage są tylko
    ustawienia interfejsu (język, sidebar, kolumny), bez tokenów, i przy Entra tak powinno
    zostać.
+
+---
+
+# Replies to review comments — Static dictionaries
+
+Each section is one comment thread in the Azure PR, as above. In the Azure repo the shared
+status cell is the file `ActiveInactiveStatusCell.tsx`.
+
+| #   | Who      | File                                                  | Status                                    |
+| --- | -------- | ----------------------------------------------------- | ----------------------------------------- |
+| 16  | Reviewer | `customers.adapter.ts` — is the TS status a number?   | Done (check one list response, see below) |
+| 17  | Reviewer | `customerDetails.adapter.ts` — see the comment above  | Done                                      |
+| 18  | Reviewer | `ActiveInactiveStatusCell.tsx` — status label in FE   | Done (decide about the two labels there)  |
+| 19  | Reviewer | `CustomerDictionaryCells.tsx` — make the cell generic | Done                                      |
+| 20  | Reviewer | `CustomerSummaryPanel.tsx` — constants for the names  | Done                                      |
+| 21  | Reviewer | Labels file — are some labels not needed any more?    | Resolved by the reviewer, covered by 18   |
+
+## 16. Reviewer — `customers.adapter.ts` (`toTsPriceConditionStatusCode`)
+
+> is this true? This is from swagger:
+>
+> _(screenshot: `tsPriceConditionStatus`, `array<string>`, query, with the values
+> `STANDARD_CONTRACT_END_DATE`, `NON_STANDARD_CONTRACT_END_DATE`, `NO_CONTRACT_END_DATE`)_
+>
+> During filtering you send request:
+> `https://<env>/api/v1/customers?page=0&size=10&sort=id%2CASC&tsPriceConditionStatus=STANDARD_CONTRACT_END_DATE`
+> So this as every other enum
+
+**Before pasting:** open the list in the company environment and look at
+`tsPriceConditionStatus` in one `GET /api/v1/customers` response. The swagger above describes
+the filter parameter, not the response. Paste the reply that matches what the response
+carries.
+
+**Reply, if the response carries the code:**
+
+You're right, I had not confirmed it. It was an assumption: the frontend type of the list
+response had this field as a number, and the dictionary labels start with "1 -" and "3 -".
+I removed `toTsPriceConditionStatusCode`. The TS status is now a code like every other enum:
+the response type is `string | null`, the adapter does not touch it and the cell looks its
+label up in the dictionary.
+
+**Reply, if the response still carries a number:**
+
+I checked the list response: `tsPriceConditionStatus` still comes as a number there, unlike
+the filter parameter from swagger. The order I mapped it by was a guess, so I removed
+`toTsPriceConditionStatusCode`. Until the list sends the code, the column shows the number,
+as it did before this PR. Can the list send the code like the details do?
+
+## 17. Reviewer — `customerDetails.adapter.ts` (`mapTsPrice`)
+
+> see: comment in customers.adapter
+
+**Reply:**
+
+Done, together with the comment in `customers.adapter`. This file is back to what it was
+before the PR.
+
+## 18. Reviewer — `ActiveInactiveStatusCell.tsx` (`labels?.ACTIVE ?? t('common.status.active')`)
+
+> status label is also present in dictionaries endpoint, so there is no need to keep it in FE
+> labels
+
+**Reply:**
+
+Done. The customer status now takes its label only from the dictionary, in the list
+(`CustomerStatusCell`) and in the summary panel. Without a label it shows the code, like the
+other dictionary values. `ActiveInactiveStatusCell` is back to what it was before the PR, so
+it is no longer part of this change.
+
+**Before pasting, pick the sentence that is true in the Azure repo** (search it for
+`ActiveInactiveStatusCell` and for `common.status.active`):
+
+- Something else still uses them: "The `common.status.active` and `common.status.archival`
+  labels stay, because _(name the place)_ still uses them and has no dictionary."
+- Nothing else uses them: delete the cell, its exports and the two labels in `pl` and `en`
+  there, then add "I also removed the cell and the two labels, nothing else used them."
+
+## 19. Reviewer — `CustomerDictionaryCells.tsx` (`CustomerDictionaryCell`)
+
+> Is it related to Customer? Maybe you can do it generic
+
+**Reply:**
+
+Done. It is now `DictionaryCell` in `src/features/dictionaries/`, typed for any row with a
+field that holds a code, and the customers table uses it for the type and the TS status.
+`CustomerStatusCell` stays in the customers feature, in its own file, because it draws the
+customer status chip.
+
+## 20. Reviewer — `CustomerSummaryPanel.tsx` (`useDictionary('customer-status')`)
+
+> Maybe you could use constants for dicitionary names? I'm not sure, maybe its
+> overengineering
+
+**Reply:**
+
+Done. The names are in one object, `STATIC_DICTIONARY` in `dictionaries.api.ts`, and the views
+use it, for example `useDictionary(STATIC_DICTIONARY.customerStatus)`. The type of a name is
+derived from that object, so a wrong name still fails the type check.
+
+## 21. Reviewer — labels file (already resolved)
+
+> are there any changes in lables file? If we use dictionaires endpoint, then I guess some
+> labels are not needed anymore
+>
+> nevermind, I see we use raw values, not labels. We have labels only for status
+
+No reply needed: the reviewer resolved it. The status labels are the subject of section 18.

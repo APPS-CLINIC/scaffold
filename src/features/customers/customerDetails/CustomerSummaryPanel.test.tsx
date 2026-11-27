@@ -1,10 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeStore } from '@/app/store';
+import { dictionariesApi } from '@/features/dictionaries';
 import i18n from '@/i18n';
 import {
   customerSummaryResponseFixture,
   stubCustomerSummaryFetch,
 } from '@/test/customerDetails.fixtures';
+import { seedStaticDictionaries } from '@/test/customerFilterDictionaries.fixture';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { CustomerSummaryPanel } from './CustomerSummaryPanel';
 
@@ -30,11 +33,13 @@ describe('CustomerSummaryPanel', () => {
   });
 
   it('renders the reference hierarchy with IWA status and the brand icon', async () => {
+    const store = makeStore();
+    seedStaticDictionaries(store, 'pl');
     stubCustomerSummaryFetch();
-    const { container } = renderWithProviders(<CustomerSummaryPanel customerId="42" />);
+    const { container } = renderWithProviders(<CustomerSummaryPanel customerId="42" />, { store });
 
     expect(await screen.findByRole('heading', { level: 2, name: fullName })).toBeInTheDocument();
-    expect(screen.getByText(i18n.t('common.status.active'))).toBeInTheDocument();
+    expect(screen.getByText('Aktywny')).toBeInTheDocument();
     expect(screen.getByText('AAA')).toBeInTheDocument();
     expect(screen.getByText('31.08.2026')).toHaveAttribute('title', '31.08.2026');
     expect(
@@ -48,6 +53,33 @@ describe('CustomerSummaryPanel', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(container.querySelector('.pi-briefcase')).toBeInTheDocument();
+  });
+
+  it('labels the status by the dictionary', async () => {
+    const store = makeStore();
+    store.dispatch(
+      dictionariesApi.util.upsertQueryEntries([
+        {
+          endpointName: 'getStaticDictionaries',
+          arg: 'pl',
+          value: { 'customer-status': [{ code: 'ACTIVE', label: 'Klient aktywny' }] },
+        },
+      ]),
+    );
+    stubCustomerSummaryFetch();
+
+    renderWithProviders(<CustomerSummaryPanel customerId="42" />, { store });
+
+    expect(await screen.findByText('Klient aktywny')).toBeInTheDocument();
+  });
+
+  it('shows the status by its code when the dictionary could not be loaded', async () => {
+    // Only the summary request is answered; the dictionaries request fails.
+    stubCustomerSummaryFetch();
+
+    renderWithProviders(<CustomerSummaryPanel customerId="42" />);
+
+    expect(await screen.findByText('ACTIVE')).toBeInTheDocument();
   });
 
   it('formats the rating date with the active locale', async () => {

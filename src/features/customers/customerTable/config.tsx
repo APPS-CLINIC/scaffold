@@ -1,6 +1,6 @@
 import type { Customer } from '@/features/customers/customers.types';
+import { DictionaryCell, STATIC_DICTIONARY } from '@/features/dictionaries';
 import {
-  ActiveArchivalStatusCell,
   DateRangeFilter,
   OverdueDateCell,
   tableFilter,
@@ -11,6 +11,7 @@ import {
 import type { GenericDataTableConfig } from '@/ui';
 import { CustomerDictionaryFilter } from './CustomerDictionaryFilter';
 import { CustomerSearchFilter } from './CustomerSearchFilter';
+import { CustomerStatusCell } from './CustomerStatusCell';
 import {
   NO_ADVISOR_OPTION,
   NO_CORPORATE_GROUP_OPTION,
@@ -24,7 +25,8 @@ import {
  * this order). Widths are pixel budgets for the responsive fit engine. A field
  * with a `filter` gets that control in the filter dialog while the table uses it:
  * `CustomerDictionaryFilter` for a dictionary the service serves whole, `CustomerSearchFilter`
- * for a list it serves a page at a time and searches as the user types.
+ * for a list it serves a page at a time and searches as the user types. The cells of those
+ * dictionary fields show the same labels as their filters.
  */
 export const customerTableConfig = {
   id: 'customers',
@@ -45,8 +47,10 @@ export const customerTableConfig = {
     {
       field: 'status',
       labelKey: 'customers.table.field.status',
-      filter: tableFilter(CustomerDictionaryFilter, { dictionary: 'customer-status' }),
-      component: ActiveArchivalStatusCell,
+      filter: tableFilter(CustomerDictionaryFilter, {
+        dictionary: STATIC_DICTIONARY.customerStatus,
+      }),
+      component: CustomerStatusCell,
       sortable: true,
       width: 112,
     },
@@ -76,8 +80,10 @@ export const customerTableConfig = {
     {
       field: 'type',
       labelKey: 'customers.table.field.type',
-      filter: tableFilter(CustomerDictionaryFilter, { dictionary: 'customer-type' }),
-      component: TextCell,
+      filter: tableFilter(CustomerDictionaryFilter, { dictionary: STATIC_DICTIONARY.customerType }),
+      component: (props) => (
+        <DictionaryCell {...props} dictionary={STATIC_DICTIONARY.customerType} />
+      ),
       sortable: true,
       width: 128,
     },
@@ -118,10 +124,12 @@ export const customerTableConfig = {
       field: 'tsPriceConditionStatus',
       labelKey: 'customers.table.field.tsPriceConditionStatus',
       filter: tableFilter(CustomerDictionaryFilter, {
-        dictionary: 'ts-price-condition-status',
+        dictionary: STATIC_DICTIONARY.tsPriceConditionStatus,
         noneOption: NO_TS_PRICE_CONDITION_STATUS_OPTION,
       }),
-      component: TextCell,
+      component: (props) => (
+        <DictionaryCell {...props} dictionary={STATIC_DICTIONARY.tsPriceConditionStatus} />
+      ),
       sortable: true,
       width: 176,
     },

@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { STATIC_DICTIONARY } from '@/features/dictionaries';
 import type { MessageKey } from '@/i18n/messages/pl';
 import { ALL_DUE_DATES, filterByDueDate, type DueDateSelection } from '@/ui';
 import { CustomerDataAsOf } from './CustomerDataAsOf';
 import {
+  CustomerDictionaryValue,
   CustomerFieldGroups,
   type CustomerFieldGroup,
   type CustomerFieldValue,
@@ -60,7 +62,12 @@ export function CustomerReviewDates({ customerId, dueDateWindows }: CustomerRevi
       {
         labelKey: 'customers.details.reviews.field.tsPriceConditionStatus',
         date: null,
-        value: details.tsPrice.tsPriceConditionStatus,
+        value: (
+          <CustomerDictionaryValue
+            dictionary={STATIC_DICTIONARY.tsPriceConditionStatus}
+            code={details.tsPrice.tsPriceConditionStatus}
+          />
+        ),
       },
       dated(
         'customers.details.reviews.field.tsPriceConditionEndDate',
