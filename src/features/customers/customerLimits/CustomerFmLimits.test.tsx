@@ -7,6 +7,7 @@ import { formatDmyDate } from '@/i18n/dateFormats';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { mockTableContainerWidth } from '@/test/tableLayout';
 import { CustomerFmLimits } from './CustomerFmLimits';
+import * as adapterModule from './fmLimits.adapter';
 
 const NativeRequest = globalThis.Request;
 const TEST_ORIGIN = 'https://app.test';
@@ -53,7 +54,8 @@ describe('CustomerFmLimits', () => {
     expect(screen.getByText('Refresh')).toBeInTheDocument();
   });
 
-  it('narrows the loaded limits without asking the service again', async () => {
+  it('narrows the loaded limits without reading them again', async () => {
+    const read = vi.spyOn(adapterModule, 'mapFmLimitsResponse');
     const user = userEvent.setup();
     renderWithProviders(<CustomerFmLimits customerId="23997" />);
     await screen.findAllByRole('heading', { level: 4 });
@@ -64,6 +66,8 @@ describe('CustomerFmLimits', () => {
     );
 
     expect(sectionNames()).toEqual(['Pre-settlement · Local', 'Pre-settlement · Global']);
+    // One answer serves every choice of the chips.
+    expect(read).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls).toHaveLength(requestsBefore);
   });
 
@@ -78,7 +82,7 @@ describe('CustomerFmLimits', () => {
     await user.click(
       within(screen.getByRole('group', { name: 'Limit type filter' })).getByText('Settlement'),
     );
-    await user.click(screen.getByRole('button', { name: 'Download (.xlsx)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (xlsx)' }));
 
     expect(await screen.findByText('The FM limits have been downloaded')).toBeInTheDocument();
     const [request] = exportRequests();
@@ -94,9 +98,34 @@ describe('CustomerFmLimits', () => {
     renderWithProviders(<CustomerFmLimits customerId="23997" />);
     await screen.findAllByRole('heading', { level: 4 });
 
-    await user.click(screen.getByRole('button', { name: 'Download (.xlsx)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (xlsx)' }));
 
     expect(await screen.findByText(i18n.t('customers.export.failed'))).toBeInTheDocument();
     await waitFor(() => expect(exportRequests()).toHaveLength(1));
+  });
+
+  it('starts one download while one is on its way, and another once it is done', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(baseApiModule, 'downloadFileFromResponse').mockResolvedValue(undefined);
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    renderWithProviders(<CustomerFmLimits customerId="23997" />);
+    await screen.findAllByRole('heading', { level: 4 });
+    const download = screen.getByRole('button', { name: 'Download (xlsx)' });
+
+    await user.dblClick(download);
+    expect(exportRequests()).toHaveLength(1);
+
+    answer(new Response(new Blob(['xlsx'])));
+    expect(await screen.findByText('The FM limits have been downloaded')).toBeInTheDocument();
+    expect(exportRequests()).toHaveLength(1);
+
+    await user.click(download);
+    await waitFor(() => expect(exportRequests()).toHaveLength(2));
   });
 });

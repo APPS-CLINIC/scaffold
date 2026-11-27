@@ -42,9 +42,12 @@ or separate lists for the local and the global scope.
   order. The frontend renders groups and limits exactly as they arrive. It does
   not sort, group or page them.
 - **The chips filter by `limitType`.** No type chosen means all. Several types
-  can be chosen; choosing all three shows the same sections as "All". The
-  choice and the expanded sections are view state and are lost when the user
-  leaves the part.
+  can be chosen; choosing all three shows the same sections as "All", except a
+  group of a type that has no chip. The choice and the expanded sections are
+  view state: they are lost when the user leaves the part or opens another
+  customer.
+- **"Expand all" acts on the sections on screen.** A section the chips hide
+  keeps the state the user gave it.
 - **Totals come from the service.** The limits of a group can be in a currency
   other than the totals, so the frontend never sums them.
 - **Labels of types and scopes are frontend translations** keyed by the codes.
@@ -52,14 +55,21 @@ or separate lists for the local and the global scope.
   ">SPOT", "1M") are shown as sent.
 - **The export is a second request,**
   `GET /customers/{id}/fm-limits/export`, with the language in
-  `Accept-Language` and no limit type. The service builds the file.
+  `Accept-Language` and no limit type. The service builds the file. One
+  download runs at a time: a click while one is on its way is ignored. On this
+  screen the action reads "Pobierz (xlsx)", as in the mock-up; the lists keep
+  "Pobierz (.xlsx)".
 - **Until the endpoint exists, the request is answered from an example
   response** kept in `src/dev/fmLimits`. Only `fmLimits.api.ts` knows this:
   replacing its `queryFn` with a `query` switches the screen to the service.
   The export already calls the proposed address, so it reports a failure until
   the service has it.
-- **"As of" shows the day the answer names** (`asOf`). Without it, the line
-  shows when the answer arrived, as on the other parts of the customer.
+- **"As of" shows the day the answer names** (`asOf`). A time sent after the
+  day is left out; the day is read as written, without a time zone. Without a
+  day, or with a value that is not a date, the line shows when the answer
+  arrived, as on the other parts of the customer.
+- **A field left out of the answer counts as empty.** A missing amount is
+  shown as not available instead of a broken number.
 - The limits section gets a part menu like the reviews section: "Limits -
   Summary", "FM limits" and "Facilities", each with its own URL segment. Only
   "FM limits" has content in this story.
@@ -74,7 +84,11 @@ or separate lists for the local and the global scope.
 - If the service answers in another order, the screen shows that order. The
   order is part of the contract, and the adapter test states it.
 - The example response ships in every build, in its own lazy chunk, until the
-  endpoint exists.
+  endpoint exists. Every customer shows the same example amounts, and the
+  screen does not say that they are examples.
+- Whether the paged table of the design system shows more than ten rows with
+  its paginator hidden can only be seen in the corporate environment. The
+  example money market groups have twelve rows for that check.
 - "Show chart" is on every section and does nothing yet.
 - The export cannot be tried end to end before the service has it.
 

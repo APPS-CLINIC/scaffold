@@ -35,7 +35,7 @@ describe('FM limits API', () => {
       'MONEY_MARKET/LOCAL',
       'MONEY_MARKET/GLOBAL',
     ]);
-    expect(limits.groups.map((group) => group.limits.length)).toEqual([4, 4, 10, 10, 10, 10]);
+    expect(limits.groups.map((group) => group.limits.length)).toEqual([4, 4, 10, 10, 12, 12]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

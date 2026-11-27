@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseIsoDate } from '@/i18n/dateFormats';
 import { LoadingSpinner, ToastErrorIcon, useToast } from '@/ui';
@@ -21,11 +22,15 @@ export function CustomerFmLimits({ customerId }: CustomerFmLimitsProps) {
   const limitsQuery = useGetFmLimitsQuery(customerId);
   const limits = limitsQuery.currentData ?? EMPTY_FM_LIMITS;
   const [exportFmLimits] = useExportFmLimitsMutation();
+  const exporting = useRef(false);
   // The limits are valid for the day the answer names. Without that day the line shows when
   // the answer arrived, as it does on the other parts of the customer.
   const asOf = limits.asOf ? parseIsoDate(limits.asOf) : null;
 
   const handleExport = async () => {
+    // Another click while a download is on its way would start a second one.
+    if (exporting.current) return;
+    exporting.current = true;
     const notice = toast.show({
       persistent: true,
       icon: <LoadingSpinner size="16" />,
@@ -39,6 +44,8 @@ export function CustomerFmLimits({ customerId }: CustomerFmLimitsProps) {
       notice.update({ message: t('customers.details.limits.fm.export.done') });
     } catch {
       notice.update({ icon: <ToastErrorIcon />, message: t('customers.export.failed') });
+    } finally {
+      exporting.current = false;
     }
   };
 

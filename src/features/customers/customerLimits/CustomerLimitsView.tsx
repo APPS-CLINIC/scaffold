@@ -27,7 +27,8 @@ export function CustomerLimitsView({ customerId, part, onSelectPart }: CustomerL
     >
       <h3 className="m-0 text-base font-bold leading-6 text-[var(--text)]">{t(part.labelKey)}</h3>
       {part.id === CUSTOMER_FM_LIMITS_PART.id ? (
-        <CustomerFmLimits customerId={customerId} />
+        // Keyed by the customer, so another one opens on every type with its sections collapsed.
+        <CustomerFmLimits key={customerId} customerId={customerId} />
       ) : (
         <p className="mt-2 text-[var(--muted)]">{t('section.placeholder')}</p>
       )}

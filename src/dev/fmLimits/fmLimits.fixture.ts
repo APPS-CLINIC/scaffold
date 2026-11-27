@@ -6,6 +6,8 @@ import type {
 
 const SETTLEMENT_NAMES = ['Today', 'Tomorrow', 'SPOT', '>SPOT'] as const;
 const TENOR_NAMES = ['1M', '3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '>10Y'] as const;
+/** Longer than a table page usually is, to show that a group is never cut. */
+const MONEY_MARKET_NAMES = ['ON', 'TN', ...TENOR_NAMES] as const;
 
 /** Synthetic rows: each granted limit grows by one step and a fixed share of it is utilized. */
 function limits(
@@ -54,11 +56,11 @@ export const fmLimitsResponseFixture: FmLimitsResponse = {
       grantedTotal: 16_500_000,
       utilizedTotal: 5_775_000,
     }),
-    group('MONEY_MARKET', 'LOCAL', limits(TENOR_NAMES, 'PLN', 200_000, 0.48), {
+    group('MONEY_MARKET', 'LOCAL', limits(MONEY_MARKET_NAMES, 'PLN', 200_000, 0.48), {
       grantedTotal: 11_000_000,
       utilizedTotal: 5_280_000,
     }),
-    group('MONEY_MARKET', 'GLOBAL', limits(TENOR_NAMES, 'PLN', 500_000, 0.22), {
+    group('MONEY_MARKET', 'GLOBAL', limits(MONEY_MARKET_NAMES, 'PLN', 500_000, 0.22), {
       grantedTotal: 27_500_000,
       utilizedTotal: 6_050_000,
     }),

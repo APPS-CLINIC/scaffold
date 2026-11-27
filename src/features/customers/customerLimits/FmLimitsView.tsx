@@ -37,13 +37,22 @@ export function FmLimitsView({
   const { t } = useTranslation();
   const [limitTypes, setLimitTypes] = useState<FmLimitTypeSelection>(ALL_FM_LIMIT_TYPES);
   const [expandedKeys, setExpandedKeys] = useState<readonly string[]>([]);
-  const shownGroups = useMemo(() => filterFmLimitGroups(groups, limitTypes), [groups, limitTypes]);
+  // While the limits load there is nothing on screen to expand or to call empty.
+  const shownGroups = useMemo(
+    () => (loading ? [] : filterFmLimitGroups(groups, limitTypes)),
+    [groups, limitTypes, loading],
+  );
   const shownKeys = useMemo(() => shownGroups.map((group) => group.key), [shownGroups]);
+  const empty = !loading && !failed && shownGroups.length === 0;
 
   const toggle = (key: string) =>
     setExpandedKeys((keys) =>
       keys.includes(key) ? keys.filter((item) => item !== key) : [...keys, key],
     );
+
+  // The switch acts on the sections on screen; a section the chips hide keeps its state.
+  const setShownExpanded = (keys: readonly string[]) =>
+    setExpandedKeys((current) => [...current.filter((key) => !shownKeys.includes(key)), ...keys]);
 
   return (
     <div className="min-w-0" aria-busy={loading || undefined}>
@@ -53,8 +62,9 @@ export function FmLimitsView({
           className="ml-auto"
           expandableKeys={shownKeys}
           expandedKeys={expandedKeys}
-          onExpandedKeysChange={setExpandedKeys}
+          onExpandedKeysChange={setShownExpanded}
           onExport={onExport}
+          exportLabel={t('customers.details.limits.fm.export.label')}
         />
       </div>
       <FmLimitTypeFilter value={limitTypes} onChange={setLimitTypes} className="mt-2 min-w-0" />
@@ -92,11 +102,10 @@ export function FmLimitsView({
           ))}
         </div>
       )}
-      {!loading && !failed && shownGroups.length === 0 ? (
-        <p role="status" className="m-0 mt-4 text-sm text-[var(--muted)]">
-          {t('customers.details.limits.fm.empty')}
-        </p>
-      ) : null}
+      {/* Kept in place so assistive technology announces the message when nothing is left. */}
+      <p role="status" className={empty ? 'm-0 mt-4 text-sm text-[var(--muted)]' : 'sr-only'}>
+        {empty ? t('customers.details.limits.fm.empty') : null}
+      </p>
     </div>
   );
 }

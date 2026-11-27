@@ -6,8 +6,8 @@ export type FmLimitTypeSelection = readonly FmLimitType[];
 export const ALL_FM_LIMIT_TYPES: FmLimitTypeSelection = [];
 
 /**
- * The groups of the chosen limit types, in the order they arrived. Choosing every type shows
- * the same groups as choosing none.
+ * The groups of the chosen limit types, in the order they arrived; none chosen means every
+ * group. A group of a type that has no chip is therefore shown only while none is chosen.
  */
 export function filterFmLimitGroups(
   groups: readonly FmLimitGroup[],

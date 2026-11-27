@@ -128,6 +128,24 @@ describe('customers detail routes', () => {
     }
   });
 
+  it('keeps every limits part inside the summary layout', () => {
+    for (const pathname of [
+      '/customers/42/limits',
+      '/customers/42/limits/summary',
+      '/customers/42/limits/fm',
+      '/customers/42/limits/facilities',
+    ]) {
+      const matches = matchRoutes(createCustomerTestRoutes(), pathname);
+
+      expect(matches?.map((match) => match.route.path)).toEqual([
+        '/customers',
+        `:${customerDetailNavigationContext.parameter}`,
+        undefined,
+        'limits/*',
+      ]);
+    }
+  });
+
   it('keeps an unconfigured deep link and non-canonical casing inside the customer layout', () => {
     for (const pathname of [
       '/customers/42/general-data/future-section/record-7',

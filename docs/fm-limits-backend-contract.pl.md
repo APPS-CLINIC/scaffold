@@ -29,7 +29,7 @@ a dane przykładowe w
    z odpowiedzi. FE ich nie liczy, bo limity w grupie mogą być w innej walucie
    niż suma.
 6. „Odśwież” powtarza to samo żądanie.
-7. „Pobierz (.xlsx)” wysyła osobne żądanie i **nie przekazuje wybranych
+7. „Pobierz (xlsx)” wysyła osobne żądanie i **nie przekazuje wybranych
    chipsów**: plik zawsze zawiera wszystkie typy limitów.
 
 ## 3. Proponowane żądania

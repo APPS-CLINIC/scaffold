@@ -375,6 +375,7 @@ export const en: Record<MessageKey, string> = {
   'customers.details.limits.fm.table.ariaLabel': 'Limits: {{name}}',
   'customers.details.limits.fm.table.expandRow': 'Expand details of limit {{name}}',
   'customers.details.limits.fm.table.collapseRow': 'Collapse details of limit {{name}}',
+  'customers.details.limits.fm.export.label': 'Download (xlsx)',
   'customers.details.limits.fm.export.done': 'The FM limits have been downloaded',
   'home.intro': 'Clean scaffold — add your first feature.',
   'nav.title': 'Navigation',

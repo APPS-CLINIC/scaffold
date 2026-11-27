@@ -377,6 +377,7 @@ export const pl = {
   'customers.details.limits.fm.table.ariaLabel': 'Limity: {{name}}',
   'customers.details.limits.fm.table.expandRow': 'Rozwiń szczegóły limitu {{name}}',
   'customers.details.limits.fm.table.collapseRow': 'Zwiń szczegóły limitu {{name}}',
+  'customers.details.limits.fm.export.label': 'Pobierz (xlsx)',
   'customers.details.limits.fm.export.done': 'Pobrano limity FM',
   'home.intro': 'Czysty scaffold — dodaj swoją pierwszą funkcję.',
   'nav.title': 'Nawigacja',

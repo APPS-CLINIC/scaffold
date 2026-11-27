@@ -65,4 +65,32 @@ describe('mapFmLimitsResponse', () => {
     expect(mapFmLimitsResponse({} as FmLimitsResponse)).toEqual({ asOf: null, groups: [] });
     expect(mapFmLimitsResponse(withoutLists).groups[0]?.limits).toEqual([]);
   });
+
+  it('reads an amount or a currency left out of the answer as missing', () => {
+    const response = {
+      asOf: '2026-06-12',
+      groups: [
+        {
+          limitType: 'SETTLEMENT',
+          scope: 'LOCAL',
+          limits: [{ name: 'Today', currency: 'EUR', utilized: '12' }],
+        },
+      ],
+    } as unknown as FmLimitsResponse;
+
+    const [group] = mapFmLimitsResponse(response).groups;
+
+    expect(group).toMatchObject({ grantedTotal: null, utilizedTotal: null, totalCurrency: '' });
+    expect(group?.limits[0]).toMatchObject({ granted: null, utilized: null });
+  });
+
+  it('keeps the day of a date sent with a time, and no day for anything that is not a date', () => {
+    const asOf = (value: unknown) =>
+      mapFmLimitsResponse({ asOf: value, groups: [] } as FmLimitsResponse).asOf;
+
+    expect(asOf('2026-06-12T08:30:00')).toBe('2026-06-12');
+    expect(asOf('12.06.2026')).toBeNull();
+    expect(asOf('2026-02-31')).toBeNull();
+    expect(asOf(20260612)).toBeNull();
+  });
 });

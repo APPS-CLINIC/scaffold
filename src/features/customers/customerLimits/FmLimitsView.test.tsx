@@ -126,9 +126,12 @@ describe('FmLimitsView', () => {
     const user = userEvent.setup();
     renderView();
 
-    await user.click(screen.getByRole('button', { name: 'Expand limits: Pre-settlement · Local' }));
+    await user.click(screen.getByRole('button', { name: 'Expand limits: Money Market · Local' }));
 
-    expect(limitNames('Pre-settlement · Local')).toEqual([
+    // Twelve rows: more than the ten a table page holds by default.
+    expect(limitNames('Money Market · Local')).toEqual([
+      'ON',
+      'TN',
       '1M',
       '3M',
       '6M',
@@ -218,6 +221,31 @@ describe('FmLimitsView', () => {
     expect(expandAll()).not.toBeChecked();
   });
 
+  it('leaves the sections the chips hide as they were when the switch is used', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole('button', { name: 'Expand limits: Settlement · Local' }));
+    await user.click(filter().getByText('Money Market'));
+    await user.click(expandAll());
+    await user.click(expandAll());
+    await user.click(filter().getByText('All'));
+
+    expect(screen.getAllByRole('table')).toHaveLength(1);
+    expect(section('Settlement · Local').getByRole('table')).toBeInTheDocument();
+  });
+
+  it('offers no sorting in the table of a section', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole('button', { name: 'Expand limits: Settlement · Local' }));
+
+    const headers = section('Settlement · Local').getAllByRole('columnheader');
+    expect(headers.length).toBeGreaterThan(0);
+    for (const header of headers) expect(header).not.toHaveAttribute('aria-sort');
+  });
+
   it('turns the switch on once the last section on screen is expanded by hand', async () => {
     const user = userEvent.setup();
     renderView();
@@ -246,7 +274,7 @@ describe('FmLimitsView', () => {
     const onExport = renderView();
 
     await user.click(filter().getByText('Settlement'));
-    await user.click(screen.getByRole('button', { name: 'Download (.xlsx)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (xlsx)' }));
 
     expect(onExport).toHaveBeenCalledOnce();
   });
@@ -291,9 +319,11 @@ describe('FmLimitsView', () => {
     expect(shown.getByRole('cell', { name: /^250\s000,00$/ })).toBeInTheDocument();
   });
 
-  it('names the chips and the pre-settlement sections in Polish', async () => {
+  it('names the chips, the download and the pre-settlement sections in Polish', async () => {
     await i18n.changeLanguage('pl');
     renderView();
+
+    expect(screen.getByRole('button', { name: 'Pobierz (xlsx)' })).toBeInTheDocument();
 
     const chips = within(screen.getByRole('group', { name: 'Filtr typów limitów' }));
     for (const label of ['Wszystko', 'Settlement', 'Pre - settlement', 'Money Market']) {
@@ -327,7 +357,7 @@ describe('FmLimitsView', () => {
   });
 
   it('holds the sections back while the limits load', () => {
-    renderView({ groups: [], loading: true });
+    renderView({ loading: true });
 
     expect(sectionNames()).toEqual([]);
     expect(screen.queryByText('No limits to show')).not.toBeInTheDocument();
@@ -344,6 +374,16 @@ describe('FmLimitsView', () => {
   it('says so when the customer has no limits', () => {
     renderView({ groups: [] });
 
-    expect(screen.getByRole('status')).toHaveTextContent('No limits to show');
+    expect(screen.getByText('No limits to show')).toHaveAttribute('role', 'status');
+  });
+
+  it('says that the chips left nothing to show in a message that was already in place', async () => {
+    const user = userEvent.setup();
+    renderView({ groups: groups.filter((group) => group.limitType === 'SETTLEMENT') });
+    const inPlace = screen.getAllByRole('status');
+
+    await user.click(filter().getByText('Money Market'));
+
+    expect(inPlace).toContain(screen.getByText('No limits to show'));
   });
 });
