@@ -61,7 +61,8 @@ function renderPage(initialEntry = '/customers/all', columns?: readonly string[]
   );
 }
 
-const exportButton = () => screen.getByRole('button', { name: 'Download (.xlsx)' });
+// The label is read from the translations, so these tests do not depend on its wording.
+const exportButton = () => screen.getByRole('button', { name: i18n.t('table.actions.export') });
 const exportDialog = () =>
   screen.getByRole('dialog', { name: 'You are downloading the customer list' });
 
