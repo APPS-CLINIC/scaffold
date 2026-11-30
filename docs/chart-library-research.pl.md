@@ -1,9 +1,11 @@
 # Biblioteka wykresów — przegląd (story 15299974, część 1)
 
 Stan na 30.11.2026. Wersje, licencje, daty wydań i wsparcie React 19 pochodzą z publicznego
-rejestru npm. Funkcje oznaczone jako wbudowane sprawdziłem w dokumentacji i w definicjach typów
-paczek. Wszystko, co oznaczone ❔, trzeba potwierdzić w spike'u. Dostępność w rejestrze firmowym
-sprawdza komenda z sekcji [Sprawdzenie rejestru firmowego](#sprawdzenie-rejestru-firmowego).
+rejestru npm. Nazwy opcji podane w tabelach (np. `trigger="click"`, `dataZoom`, `stackGroup`)
+sprawdziłem w definicjach typów albo w README paczek. Oceny bez nazwy opcji opierają się na
+dokumentacji i trzeba je potwierdzić w spike'u, podobnie jak wszystko oznaczone ❔. Dostępność
+w rejestrze firmowym sprawdzają komendy z sekcji
+[Sprawdzenie rejestru firmowego](#sprawdzenie-rejestru-firmowego).
 
 ## Czego wymaga wykres
 
@@ -36,17 +38,17 @@ Biblioteka musi obsłużyć cały opis z ticketu, chociaż PoC części 1 obejmu
 
 ✅ wbudowane · 🔧 własny kod · ⚠️ częściowo · ❌ brak · ❔ do sprawdzenia
 
-| Biblioteka                    | Słupki skumulowane + linia                        | Serie z checkboxów   | Popup na klik                             | Scroll > 60 kolumn                                             | PNG                                                      | Oś X PL/EN            | Styl konfiguracją |
-| ----------------------------- | ------------------------------------------------- | -------------------- | ----------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------- | --------------------- | ----------------- |
-| PrimeReact `Chart` (Chart.js) | ✅                                                | ✅ `hidden`          | 🔧 `onClick` + własny popup               | 🔧 kontener z przewijaniem, oś Y przewija się razem z wykresem | ✅ `toBase64Image()`                                     | ✅ `ticks.callback`   | ✅                |
-| Recharts                      | ✅ `ComposedChart`                                | ✅ `hide`            | ✅ `trigger="click"`, przycisk „x” własny | 🔧 kontener z przewijaniem albo `Brush`                        | 🔧 SVG → canvas                                          | ✅ `tickFormatter`    | ✅                |
-| visx (Airbnb)                 | 🔧 `BarStack` + `LinePath`                        | 🔧                   | 🔧                                        | 🔧 (oś Y może stać w miejscu)                                  | 🔧 SVG → canvas                                          | ✅                    | ✅                |
-| Apache ECharts                | ✅                                                | ✅ `legend.selected` | ✅ `triggerOn: 'click'`                   | ✅ `dataZoom`, oś Y stoi w miejscu                             | ✅ `getDataURL()`                                        | ✅ wbudowany `langPL` | ✅                |
-| Highcharts                    | ✅                                                | ✅                   | ✅ `point.events.click`                   | ✅ `scrollablePlotArea`                                        | ✅ lokalnie (wyłączyć zapasowy serwer eksportu dostawcy) | ✅                    | ✅                |
-| ApexCharts                    | ✅                                                | ✅                   | ✅ `dataPointSelection`                   | ⚠️ tylko zoom i przesuwanie                                    | ✅                                                       | ✅                    | ✅                |
-| Nivo                          | ❌ jeden typ na wykres, linia jako własna warstwa | ✅                   | ✅ `onClick`                              | 🔧                                                             | 🔧                                                       | ✅                    | ✅                |
-| AG Charts Community           | ✅                                                | ✅                   | ✅ `nodeClick`                            | ⚠️ zoom i nawigator tylko w płatnej wersji Enterprise          | ❔                                                       | ✅                    | ✅                |
-| D3 (bez nakładki)             | 🔧                                                | 🔧                   | 🔧                                        | 🔧                                                             | 🔧                                                       | 🔧                    | 🔧                |
+| Biblioteka                    | Słupki skumulowane + linia                        | Serie z checkboxów   | Popup na klik                             | Scroll > 60 kolumn                                              | PNG                                                      | Oś X PL/EN            | Styl konfiguracją |
+| ----------------------------- | ------------------------------------------------- | -------------------- | ----------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------- | --------------------- | ----------------- |
+| PrimeReact `Chart` (Chart.js) | ✅                                                | ✅ `hidden`          | 🔧 `onClick` + własny popup               | 🔧 kontener z przewijaniem, oś Y przewija się razem z wykresem  | ✅ `toBase64Image()`                                     | ✅ `ticks.callback`   | ✅                |
+| Recharts                      | ✅ `ComposedChart`                                | ✅ `hide`            | ✅ `trigger="click"`, przycisk „x” własny | 🔧 kontener z przewijaniem albo `Brush`                         | 🔧 SVG → canvas                                          | ✅ `tickFormatter`    | ✅                |
+| visx (Airbnb)                 | 🔧 `BarStack` + `LinePath`                        | 🔧                   | 🔧                                        | 🔧 (oś Y może stać w miejscu)                                   | 🔧 SVG → canvas                                          | ✅                    | ✅                |
+| Apache ECharts                | ✅                                                | ✅ `legend.selected` | ✅ `triggerOn: 'click'`                   | ✅ `dataZoom`, oś Y stoi w miejscu                              | ✅ `getDataURL()`                                        | ✅ wbudowany `langPL` | ✅                |
+| Highcharts                    | ✅                                                | ✅                   | ✅ `point.events.click`                   | ✅ `scrollablePlotArea`                                         | ✅ lokalnie (wyłączyć zapasowy serwer eksportu dostawcy) | ✅                    | ✅                |
+| ApexCharts                    | ✅                                                | ✅                   | ✅ `dataPointSelection`                   | ⚠️ tylko zoom i przesuwanie                                     | ✅                                                       | ✅                    | ✅                |
+| Nivo                          | ❌ jeden typ na wykres, linia jako własna warstwa | ✅                   | ✅ `onClick`                              | 🔧                                                              | 🔧                                                       | ✅                    | ✅                |
+| AG Charts Community           | ✅                                                | ✅                   | ✅ `nodeClick`                            | 🔧 kontener z przewijaniem; zoom i nawigator tylko w Enterprise | ❔                                                       | ✅                    | ✅                |
+| D3 (bez nakładki)             | 🔧                                                | 🔧                   | 🔧                                        | 🔧                                                              | 🔧                                                       | 🔧                    | 🔧                |
 
 ## Nakładanie warstw
 
@@ -62,7 +64,7 @@ od zera i nakładać ich na siebie. Tabela pokazuje, jak daleko można pójść 
 | ECharts             | ✅                                    | ✅ `stack`            | ✅ `markLine`, `markArea`                    | ✅ seria `custom`         | ✅ `z`, `zlevel`      | ✅           |
 | Highcharts          | ✅                                    | ✅ `stack`            | ✅ `plotLines`, `plotBands`                  | ✅ `renderer`             | ✅ `zIndex`           | ✅           |
 | ApexCharts          | ✅                                    | ✅ `group`            | ✅ `annotations`                             | ❔                        | ❔                    | ✅           |
-| Nivo                | ❌ jeden typ na wykres                | ❌                    | ⚠️                                           | ✅ `layers`               | ✅ kolejność `layers` | ❌           |
+| Nivo                | ❌ jeden typ na wykres                | ❌                    | 🔧 własna warstwa                            | ✅ `layers`               | ✅ kolejność `layers` | ❌           |
 | AG Charts Community | ✅                                    | ✅ `stackGroup`       | ✅ `crossLines`                              | ❔                        | ❔                    | ✅           |
 | D3 (bez nakładki)   | 🔧                                    | 🔧                    | 🔧                                           | 🔧                        | 🔧                    | 🔧           |
 
@@ -77,7 +79,7 @@ od zera i nakładać ich na siebie. Tabela pokazuje, jak daleko można pójść 
 | Highcharts                    | komercyjna                                           | 13.1.1 · 20.09.2026           | ✅       | SVG          | ✅                                           | mało       | ⚠️ Tylko jeśli bank ma już licencję.                                            |
 | ApexCharts                    | podwójna: darmowa tylko przy przychodzie < 2 mln USD | 8.9.2 · 27.11.2026            | ✅       | SVG          | ❔                                           | mało       | ❌ Bank musi kupić licencję.                                                    |
 | Nivo                          | MIT                                                  | 0.99.0 · 23.05.2025           | ✅       | SVG / canvas | ✅                                           | średnio    | ❌ Brak wykresu kombinowanego, wersja 0.x, ponad rok bez wydania.               |
-| AG Charts Community           | MIT (Enterprise płatna)                              | 14.3.0 · 04.11.2026           | ✅       | canvas       | ❔                                           | mało       | ⚠️ Scroll i zoom tylko w płatnej wersji.                                        |
+| AG Charts Community           | MIT (Enterprise płatna)                              | 14.3.0 · 04.11.2026           | ✅       | canvas       | ❔                                           | mało       | ⚠️ Zoom i nawigator tylko w płatnej wersji; PNG do sprawdzenia.                 |
 | D3 (bez nakładki)             | ISC                                                  | —                             | —        | SVG          | ✅                                           | najwięcej  | ❌ visx daje to samo w modelu Reacta.                                           |
 
 ## Wniosek
@@ -105,23 +107,35 @@ trafi do ADR.
 
 ## Sprawdzenie rejestru firmowego
 
-Komendę wkleja się do PowerShella w katalogu głównym repozytorium (tam, gdzie jest `package.json`
+Komendy wkleja się do PowerShella w katalogu głównym repozytorium (tam, gdzie jest `package.json`
 i ewentualnie `.npmrc`). Nie trzeba zapisywać pliku skryptu, więc polityka wykonywania skryptów
-nie przeszkadza.
+nie przeszkadza. Po wklejeniu bloku czasem trzeba jeszcze raz nacisnąć Enter.
 
-Dla każdej paczki komenda:
+### 1. Szybki przegląd: tylko metadane
 
-1. Pyta skonfigurowany rejestr o najnowszą wersję (`npm view`).
-2. Instaluje tę wersję w osobnym katalogu tymczasowym, razem z zależnościami i zależnościami peer.
-   To pokazuje, czy da się pobrać całe drzewo, a nie tylko metadane.
-
-Instalacja działa z `--ignore-scripts`, więc żaden skrypt instalacyjny się nie uruchamia.
-Repozytorium nie jest zmieniane, a katalog tymczasowy na końcu jest usuwany. Całość trwa kilka
-minut.
+Pyta rejestr o najnowszą wersję każdej paczki. Niczego nie pobiera i trwa kilkanaście sekund.
 
 ```powershell
 $pkgs = 'chart.js', 'react-chartjs-2', 'recharts', '@visx/xychart', 'echarts', 'echarts-for-react',
         'highcharts', '@highcharts/react', 'apexcharts', 'react-apexcharts', '@nivo/bar', 'ag-charts-react', 'd3'
+foreach ($p in $pkgs) { $o = npm view $p version 2>&1 | Out-String; '{0,-20} {1}' -f $p, ([regex]::Match($o, 'code (\S+)|\d+\.\d+\.\d+\S*').Value) }
+```
+
+Wynik to wersja albo kod błędu, np. `code E404`.
+
+### 2. Test instalacji: tylko kandydaci do spike'u
+
+Instaluje najnowszą wersję czterech paczek, każdą w osobnym katalogu tymczasowym, razem
+z zależnościami i zależnościami peer. To pokazuje, czy da się pobrać całe drzewo, a nie tylko
+metadane. Plik `.npmrc` projektu jest kopiowany do katalogu tymczasowego, żeby obowiązywał ten sam rejestr.
+
+- Instalacja działa z `--ignore-scripts`, więc żaden skrypt instalacyjny się nie uruchamia.
+- Repozytorium nie jest zmieniane, a katalogi tymczasowe na końcu są usuwane.
+- Pobrane paczki zostają w lokalnej pamięci podręcznej npm, tak jak przy każdej instalacji.
+- Całość trwa kilka minut.
+
+```powershell
+$pkgs = 'chart.js', 'recharts', '@visx/xychart', 'echarts'
 $root = (Get-Location).Path
 $tmp = Join-Path $env:TEMP ('chart-check-' + (Get-Random))
 Write-Host "Rejestr: $(npm config get registry)"
@@ -131,7 +145,7 @@ $rows = foreach ($p in $pkgs) {
   if ($LASTEXITCODE -ne 0 -or -not $v) {
     $err = npm view $p version 2>&1 | Out-String
     [pscustomobject]@{ Paczka = $p; Wersja = '-'; Rejestr = 'NIE'; Instalacja = '-'
-                       Blad = [regex]::Match($err, 'code (E[A-Z0-9]+)').Groups[1].Value }
+                       Blad = [regex]::Match($err, 'code (\S+)').Groups[1].Value }
     continue
   }
   $dir = Join-Path $tmp ($p -replace '[@/]', '_')
@@ -143,30 +157,42 @@ $rows = foreach ($p in $pkgs) {
   $ok = $LASTEXITCODE -eq 0
   Pop-Location
   [pscustomobject]@{ Paczka = $p; Wersja = $v; Rejestr = 'TAK'; Instalacja = $(if ($ok) { 'TAK' } else { 'NIE' })
-                     Blad = [regex]::Match($out, 'code (E[A-Z0-9]+)').Groups[1].Value }
+                     Blad = [regex]::Match($out, 'code (\S+)').Groups[1].Value }
 }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 $rows | Format-Table -AutoSize -Wrap
 ```
 
-Druga komenda sprawdza, czy obecne zależności projektu już zawierają bibliotekę wykresów i czy IWA
-coś z niej udostępnia:
+Żeby sprawdzić inną paczkę, wystarczy zmienić listę w pierwszej linii.
+
+### 3. Czy projekt lub IWA już ma wykres
 
 ```powershell
 npm ls chart.js primereact echarts recharts highcharts
-Get-ChildItem node_modules\iwa-react-components -Recurse -File -Include *.js, *.d.ts -ErrorAction SilentlyContinue |
-  Select-String -CaseSensitive -List -Pattern 'primereact/chart', 'chart\.js', '\bChart\b' |
-  Select-Object -First 20 Path, LineNumber
+Get-ChildItem node_modules\iwa-react-components -Recurse -Filter *chart* | Select-Object -First 20 FullName
+Get-ChildItem node_modules\iwa-react-components -Recurse -File -Include *.js, *.jsx, *.mjs, *.ts, *.tsx |
+  Select-String -List -Pattern 'primereact/chart', 'chart\.js' | Select-Object -First 20 Path
 ```
 
-Jak czytać wynik:
+- Pierwsza linia pokazuje, czy `chart.js` albo inna biblioteka wykresów jest już w drzewie
+  zależności, np. jako zależność IWA.
+- Druga szuka plików i folderów z „chart” w nazwie. `OrganizationChart` nie jest wykresem
+  danych i można go pominąć.
+- Trzecia szuka importów PrimeReact `Chart` i `chart.js` w kodzie IWA.
+- Pusty wynik nie dowodzi, że IWA nie ma wykresu. Warto jeszcze zajrzeć do dokumentacji IWA.
 
-- `Rejestr = NIE` z kodem `E404`: paczki nie ma w rejestrze.
+### Jak czytać wynik
+
+- `E404`: paczki albo tej wersji nie ma w rejestrze.
 - `E401` lub `E403`: brak dostępu albo paczka jest zablokowana, np. przez skaner podatności.
+  Rejestry firmowe często wstrzymują najświeższe wydania: `recharts` 3.11.3 ma jeden dzień,
+  `chart.js` 4.6.2 tydzień. Wtedy warto spróbować poprzedniej wersji.
+  `npm view <paczka> versions --json` pokazuje wersje, które rejestr zna.
 - `Rejestr = TAK`, `Instalacja = NIE`: rejestr zna paczkę, ale nie da się pobrać jej lub którejś
   z jej zależności. Kod błędu wskazuje przyczynę.
-- `Wersja` niższa niż w tabeli wyżej: kopia rejestru jest opóźniona.
-- Pusty wynik drugiej komendy: IWA nie udostępnia komponentu wykresu.
+- Kod w rodzaju `SELF_SIGNED_CERT_IN_CHAIN` albo `ECONNRESET` dotyczy certyfikatu lub połączenia,
+  a nie samej paczki.
+- `Wersja` niższa niż w tabelach wyżej: kopia rejestru jest opóźniona.
 
 ### Wynik z rejestru firmowego
 
