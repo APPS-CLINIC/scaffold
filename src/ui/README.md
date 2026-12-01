@@ -484,6 +484,47 @@ load changes, so its notice can offer the matching way back
 `ListToolbarSkeleton` stands in for the toolbar above a list (the data date,
 the filters and the search) until the first list arrives.
 
+## `ColumnChart` (`@/ui/chart`)
+
+Columns of stacked bars and lines over a category axis, drawn with Apache
+ECharts. It is the one exception to importing from `@/ui`: import it as
+`@/ui/chart`, so the chart library is loaded only by the screen that draws a
+chart.
+
+- `categories` are the axis labels; every series has one value per category.
+  A series is a `bar` or a `line`, with a colour, an optional `stack` id and a
+  `visible` flag.
+- `hiddenSeries="keep"` (default) leaves a hidden stacked bar's space empty,
+  so the bars above it stay at their height; `"drop"` takes it out.
+- Above `maxVisibleColumns` (60) the chart shows a window with a scrollbar.
+- `selectedIndex`, `onSelectedIndexChange` and `renderSelection` show a card
+  above or beside the chosen column. A click, the arrow keys, Home and End
+  choose a column; Escape clears it.
+- The ref's `toPng({ title, subtitle })` returns a data URL of every column
+  with a title and a legend.
+- Keep `formatValue` stable (`useCallback`); a new function redraws the chart.
+
+```tsx
+import { ColumnChart, type ColumnChartSeries } from '@/ui/chart';
+
+const series: ColumnChartSeries[] = [
+  {
+    id: 'used',
+    name: 'Used',
+    kind: 'bar',
+    stack: 'usage',
+    color: '#3b3bc4',
+    values,
+    visible: true,
+  },
+];
+
+<ColumnChart categories={labels} series={series} formatValue={format} label="Usage by day" />;
+```
+
+In jsdom there is no canvas: mock `@/ui/chart` with `src/test/columnChartDouble.tsx`
+in feature tests.
+
 ## `ScreenHeading`
 
 `ScreenHeading` is the app-facing adapter over IWA's page heading. Items use a
