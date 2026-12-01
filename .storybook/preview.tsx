@@ -26,7 +26,9 @@ const preview: Preview = {
     controls: { expanded: true, sort: 'requiredFirst' },
     a11y: { test: 'error' },
     options: {
-      storySort: { order: ['Guide', 'Tables', 'Table controls', 'Table feedback', 'Table cells'] },
+      storySort: {
+        order: ['Guide', 'Tables', 'Table controls', 'Table feedback', 'Table cells', 'Charts'],
+      },
     },
   },
   decorators: [

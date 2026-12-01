@@ -43,6 +43,7 @@ No snapshots or automatic publishing are configured.
 | Table controls   | TableToolbar at several widths, TableActions, GenericTableSettings, GenericSearch, TableFilters, individual filter controls, asynchronous option search, DueDateFilter and column settings |
 | Feedback         | ListToolbarSkeleton, SkeletonTable, LoadingSpinner and InfoPopover with keyboard/interactive content                                                                                       |
 | Cells            | Shared text, internal link, date, overdue date, active/archival and missing values                                                                                                         |
+| Charts           | Facility usage: 31 days with the day details, 365 days with scrolling, hidden used limit kept or dropped, nothing ticked, no days                                                          |
 
 ## Pending-state examples
 
