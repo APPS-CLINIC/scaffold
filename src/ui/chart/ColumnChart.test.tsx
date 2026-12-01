@@ -116,6 +116,34 @@ describe('ColumnChart', () => {
     expect(screen.queryByText('Details of 4 day')).not.toBeInTheDocument();
   });
 
+  it('gives the focus back to the chart when the callout closes with the focus in it', () => {
+    const props: Omit<ColumnChartProps, 'selectedIndex'> = {
+      categories: days,
+      series: [],
+      formatValue,
+      onSelectedIndexChange: vi.fn(),
+      renderSelection: () => <button type="button">Close</button>,
+      label: 'Usage by day',
+      renderer: 'svg',
+    };
+    const series: ColumnChartProps['series'] = [
+      {
+        id: 'used',
+        name: 'Used',
+        kind: 'bar',
+        color: '#3b3bc4',
+        values: days.map(() => 5),
+        visible: true,
+      },
+    ];
+    const { rerender } = render(<ColumnChart {...props} series={series} selectedIndex={3} />);
+    screen.getByRole('button', { name: 'Close' }).focus();
+
+    rerender(<ColumnChart {...props} series={series} selectedIndex={null} />);
+
+    expect(screen.getByRole('group', { name: 'Usage by day' })).toHaveFocus();
+  });
+
   it('hides the callout while its column is scrolled out of the window', () => {
     renderChart({
       selectedIndex: 75,

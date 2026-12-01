@@ -151,6 +151,8 @@ describe('buildColumnChartOption', () => {
     expect(selection).toMatchObject({ markLine: { data: [{ xAxis: 2 }] } });
     expect(build().series.at(-1)?.markLine).toBeUndefined();
     expect(build({ selectedIndex: 3 }).series.at(-1)?.markLine).toBeUndefined();
+    const hidden = [limit, used, free, over].map((entry) => ({ ...entry, visible: false }));
+    expect(build({ selectedIndex: 2, series: hidden }).series.at(-1)?.markLine).toBeUndefined();
   });
 
   it('labels the axes with the given texts and formatter', () => {

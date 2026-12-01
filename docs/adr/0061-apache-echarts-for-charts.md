@@ -41,10 +41,11 @@ kept with the story's research. Its spike candidates were PrimeReact `Chart`
   with a colour, an optional stack and a visible flag. A pure function turns
   them into ECharts settings; it is tested without a browser.
 - **The details of a day are a React card, not the ECharts tooltip.** The
-  card is anchored above the clicked column, or beside it when there is no
-  room above, and holds what the feature renders: a close button, the date as
-  its label, the amounts in a description list. The ECharts tooltip only
-  shades the column under the pointer.
+  card sits above the clicked column with a notch on it, as in the mock-up,
+  and may reach over what is above the chart. It holds what the feature
+  renders: a close button, the date as its label, the amounts in a
+  description list. The ECharts tooltip only shades the column under the
+  pointer.
 - **A hidden bar keeps its space by default** (`hiddenSeries="keep"`), so
   unticking "used" leaves "available" and "exceeded" at their heights. ECharts
   itself drops a hidden series from the stack; the wrapper keeps it as an
@@ -55,7 +56,8 @@ kept with the story's research. Its spike candidates were PrimeReact `Chart`
   wheel scrolls the page. A new range starts at its first day.
 - **Keyboard.** The chart is one focusable group with a description. The arrow
   keys, Home and End choose a day and move the window to it; Enter or Space
-  opens the first one; Escape closes the details.
+  opens the first one; Escape closes the details. Closing the details from
+  inside them gives the focus back to the chart.
 - **PNG.** A second, hidden instance draws every column, not just the window,
   with a title (facility number), a subtitle (period and currency) and a
   legend of the ticked series, at 1600 × 600 and double pixel density. The

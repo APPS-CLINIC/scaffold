@@ -287,6 +287,8 @@ export const ColumnChart = forwardRef<ColumnChartHandle, ColumnChartProps>(funct
     });
   };
 
+  const focusRoot = useCallback(() => root.current?.focus(), []);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const count = categories.length;
     if (event.key === 'Escape') {
@@ -334,71 +336,54 @@ export const ColumnChart = forwardRef<ColumnChartHandle, ColumnChartProps>(funct
         </p>
       ) : null}
       {anchor && selectedIndex != null && renderSelection ? (
-        <ColumnCallout anchor={anchor}>{renderSelection(selectedIndex)}</ColumnCallout>
+        <ColumnCallout anchor={anchor} returnFocus={focusRoot}>
+          {renderSelection(selectedIndex)}
+        </ColumnCallout>
       ) : null}
     </div>
   );
 });
 
-type CalloutSide = 'above' | 'right' | 'left';
-
 interface CalloutPlace {
-  side: CalloutSide;
   left: number;
   top: number;
-  /** The centre of the notch. */
-  notchX: number;
-  notchY: number;
 }
 
 const CALLOUT_GAP = 12;
-const NOTCH_BORDERS: Record<CalloutSide, string> = {
-  above: 'border-b border-r',
-  right: 'border-b border-l',
-  left: 'border-r border-t',
-};
 
 /**
- * A card with a notch pointing at the anchor. It sits above the column when the chart has room
- * there, else beside it, so it never covers what is above the chart, such as the legend.
+ * A card above the anchor with a notch pointing down at it. The card stays inside the chart's
+ * width and may reach over what is above the chart; the notch stays on the column.
  */
-function ColumnCallout({ anchor, children }: { anchor: Anchor; children: ReactNode }) {
+function ColumnCallout({
+  anchor,
+  returnFocus,
+  children,
+}: {
+  anchor: Anchor;
+  /** Called when the card closes with the focus inside it. Keep it stable. */
+  returnFocus: () => void;
+  children: ReactNode;
+}) {
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CalloutPlace | null>(null);
   useLayoutEffect(() => {
     const element = card.current;
+    return () => {
+      if (element?.contains(document.activeElement)) returnFocus();
+    };
+  }, [returnFocus]);
+  useLayoutEffect(() => {
+    const element = card.current;
     const container = element?.parentElement;
     if (!element || !container) return;
-    const width = element.offsetWidth;
-    const height = element.offsetHeight;
-    const clamp = (value: number, min: number, max: number) =>
-      Math.min(Math.max(value, min), Math.max(min, max));
-    let next: CalloutPlace;
-    if (anchor.y - CALLOUT_GAP - height >= 0) {
-      next = {
-        side: 'above',
-        left: clamp(anchor.x - width / 2, 0, container.clientWidth - width),
-        top: anchor.y - CALLOUT_GAP - height,
-        notchX: anchor.x,
-        notchY: anchor.y - CALLOUT_GAP,
-      };
-    } else {
-      const fitsRight = anchor.x + CALLOUT_GAP + width <= container.clientWidth;
-      const left = fitsRight ? anchor.x + CALLOUT_GAP : Math.max(0, anchor.x - CALLOUT_GAP - width);
-      const top = clamp(anchor.y - CALLOUT_GAP, 0, container.clientHeight - height);
-      next = {
-        side: fitsRight ? 'right' : 'left',
-        left,
-        top,
-        notchX: fitsRight ? left : left + width,
-        notchY: clamp(anchor.y, top + CALLOUT_GAP, top + height - CALLOUT_GAP),
-      };
-    }
+    const maxLeft = Math.max(0, container.clientWidth - element.offsetWidth);
+    const next = {
+      left: Math.min(Math.max(anchor.x - element.offsetWidth / 2, 0), maxLeft),
+      top: anchor.y - CALLOUT_GAP - element.offsetHeight,
+    };
     setPlace((current) =>
-      current &&
-      (Object.keys(next) as (keyof CalloutPlace)[]).every((key) => current[key] === next[key])
-        ? current
-        : next,
+      current && current.left === next.left && current.top === next.top ? current : next,
     );
   }, [anchor.x, anchor.y, children]);
 
@@ -416,11 +401,8 @@ function ColumnCallout({ anchor, children }: { anchor: Anchor; children: ReactNo
       {place ? (
         <div
           aria-hidden="true"
-          className={cx(
-            'pointer-events-none absolute z-30 h-3 w-3 rotate-45 border-[var(--border)] bg-[var(--surface)]',
-            NOTCH_BORDERS[place.side],
-          )}
-          style={{ left: place.notchX - 6, top: place.notchY - 6 }}
+          className="pointer-events-none absolute z-30 h-3 w-3 rotate-45 border-b border-r border-[var(--border)] bg-[var(--surface)]"
+          style={{ left: anchor.x - 6, top: anchor.y - CALLOUT_GAP - 6 }}
         />
       ) : null}
     </>

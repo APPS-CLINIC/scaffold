@@ -5,13 +5,16 @@ import { subDays } from 'date-fns/subDays';
 import { FacilityUsageChart } from '@/features/facilities/usageChart/FacilityUsageChart';
 import { mockFacilityUsage } from '@/features/facilities/usageChart/facilityUsage.mock';
 import { formatIsoDate } from '@/i18n/dateFormats';
-import { cx } from '@/ui/cx';
+import { Chips } from '@/ui';
 import { FACILITIES_PREVIEW_PATH } from './facilitiesPreview.path';
 import { getFacilityPreviewDetail } from './facilitiesPreview.service';
 
 /** Days back from yesterday: the default daily range and the longest one. */
 const PERIOD_DAYS = { month: 31, year: 365 } as const;
 type Period = keyof typeof PERIOD_DAYS;
+const PERIODS = Object.keys(PERIOD_DAYS) as Period[];
+
+const isPeriod = (value: unknown): value is Period => PERIODS.includes(value as Period);
 
 /** The daily usage chart of one simulated facility, on static days. */
 export function FacilityChartPreviewPage() {
@@ -43,27 +46,21 @@ export function FacilityChartPreviewPage() {
       </h1>
       {facility ? (
         <>
-          <div
-            role="group"
-            aria-label={t('facilities.demo.chartPeriod')}
-            className="mb-4 flex gap-2"
-          >
-            {(Object.keys(PERIOD_DAYS) as Period[]).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={period === option}
-                onClick={() => setPeriod(option)}
-                className={cx(
-                  'rounded-full border px-3 py-1 text-sm',
-                  period === option
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
-                )}
-              >
-                {t(`facilities.demo.chartPeriod.${option}`)}
-              </button>
-            ))}
+          <div role="group" aria-label={t('facilities.demo.chartPeriod')} className="mb-4">
+            <Chips
+              value={period}
+              onChange={(next: unknown) => {
+                if (isPeriod(next)) setPeriod(next);
+              }}
+            >
+              {PERIODS.map((option) => (
+                <Chips.Chip
+                  key={option}
+                  label={t(`facilities.demo.chartPeriod.${option}`)}
+                  value={option}
+                />
+              ))}
+            </Chips>
           </div>
           <div className="rounded bg-[var(--surface)] p-6">
             <FacilityUsageChart

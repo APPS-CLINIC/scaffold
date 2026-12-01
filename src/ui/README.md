@@ -498,8 +498,8 @@ chart.
   so the bars above it stay at their height; `"drop"` takes it out.
 - Above `maxVisibleColumns` (60) the chart shows a window with a scrollbar.
 - `selectedIndex`, `onSelectedIndexChange` and `renderSelection` show a card
-  above or beside the chosen column. A click, the arrow keys, Home and End
-  choose a column; Escape clears it.
+  above the chosen column. A click, the arrow keys, Home and End choose a
+  column; Escape clears it.
 - The ref's `toPng({ title, subtitle })` returns a data URL of every column
   with a title and a legend.
 - Keep `formatValue` stable (`useCallback`); a new function redraws the chart.

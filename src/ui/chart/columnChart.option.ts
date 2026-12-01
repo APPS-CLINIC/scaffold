@@ -135,8 +135,12 @@ export function buildColumnChartOption(input: ColumnChartOptionInput): EChartsCo
     categories.length,
     input.maxVisibleColumns,
   );
+  // A column with nothing drawn in it shows no selection.
   const selected =
-    !snapshot && input.selectedIndex != null && input.selectedIndex < categories.length
+    !snapshot &&
+    input.selectedIndex != null &&
+    input.selectedIndex < categories.length &&
+    columnTop(input.series, input.hiddenSeries, input.selectedIndex) != null
       ? input.selectedIndex
       : null;
 
