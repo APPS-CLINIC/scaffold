@@ -166,6 +166,22 @@ export function FacilitiesPreviewPage() {
             ) : null}
           </div>
           <div className={DIALOG_FOOTER_CLASS_NAME + ' justify-end'}>
+            {shown && !related ? (
+              <Button
+                label={t('facilities.demo.showChart')}
+                style="outline"
+                size="medium"
+                onClick={() =>
+                  navigate(
+                    FACILITIES_PREVIEW_PATH +
+                      '/' +
+                      encodeURIComponent(shown.id) +
+                      '/chart' +
+                      search,
+                  )
+                }
+              />
+            ) : null}
             <Button
               label={t('facilities.demo.close')}
               style="outline"

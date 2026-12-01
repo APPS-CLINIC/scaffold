@@ -18,6 +18,15 @@ export const router = createBrowserRouter([
       // Mirrors FACILITIES_PREVIEW_PATH, which is not imported so src/dev stays in its own
       // lazy chunk.
       {
+        path: 'facilities/:facilityId/chart',
+        caseSensitive: true,
+        lazy: async () => {
+          const { FacilityChartPreviewPage } =
+            await import('@/dev/facilities/FacilityChartPreviewPage');
+          return { Component: FacilityChartPreviewPage };
+        },
+      },
+      {
         path: 'facilities/:facilityId?',
         caseSensitive: true,
         lazy: async () => {

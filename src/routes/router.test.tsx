@@ -11,7 +11,7 @@ describe('application router manifest integration', () => {
       .filter((section) => section.path !== '/')
       .map((section) => section.path);
     const routedSectionPaths = applicationRoute?.children
-      ?.filter((route) => route.path !== 'facilities/:facilityId?')
+      ?.filter((route) => !route.path?.startsWith('facilities/'))
       ?.map((route) => route.path)
       .filter((path): path is string => typeof path === 'string');
 
