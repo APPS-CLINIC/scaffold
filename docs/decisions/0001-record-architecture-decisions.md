@@ -1,7 +1,6 @@
 # ADR 0001 — Record architecture decisions
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 
@@ -29,7 +28,6 @@ Every record uses this template:
 # ADR NNNN — Short title
 
 - **Status:** Proposed | Accepted | Superseded by ADR NNNN | Deprecated
-- **Date:** YYYY-MM-DD
 
 ## Context
 

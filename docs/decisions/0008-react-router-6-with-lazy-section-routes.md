@@ -1,7 +1,6 @@
 # ADR 0008 — React Router 6 with lazy, section-scoped routes
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

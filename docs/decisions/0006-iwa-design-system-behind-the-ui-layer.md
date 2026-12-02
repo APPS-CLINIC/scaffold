@@ -1,7 +1,6 @@
 # ADR 0006 — IWA design system behind the `@/ui` layer
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

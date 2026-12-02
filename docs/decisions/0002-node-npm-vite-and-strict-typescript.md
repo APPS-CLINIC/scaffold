@@ -1,7 +1,6 @@
 # ADR 0002 — Node, npm, Vite and strict TypeScript
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

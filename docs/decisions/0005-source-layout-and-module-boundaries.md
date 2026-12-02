@@ -1,7 +1,6 @@
 # ADR 0005 — Source layout and module boundaries
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

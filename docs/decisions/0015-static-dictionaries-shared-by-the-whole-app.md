@@ -1,7 +1,6 @@
 # ADR 0015 — Static dictionaries shared by the whole application
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

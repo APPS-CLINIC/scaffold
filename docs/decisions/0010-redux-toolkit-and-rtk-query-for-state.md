@@ -1,7 +1,6 @@
 # ADR 0010 — Redux Toolkit and RTK Query for state
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

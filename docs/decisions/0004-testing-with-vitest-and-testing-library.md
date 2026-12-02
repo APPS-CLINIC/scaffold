@@ -1,7 +1,6 @@
 # ADR 0004 — Testing with Vitest and Testing Library
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

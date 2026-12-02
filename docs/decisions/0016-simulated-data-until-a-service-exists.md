@@ -1,7 +1,6 @@
 # ADR 0016 — Simulated data until a service exists
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

@@ -1,7 +1,6 @@
 # ADR 0012 — Configuration-driven data tables and filters
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

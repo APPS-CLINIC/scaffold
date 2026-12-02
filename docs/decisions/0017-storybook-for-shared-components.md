@@ -1,7 +1,6 @@
 # ADR 0017 — Storybook for shared components
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

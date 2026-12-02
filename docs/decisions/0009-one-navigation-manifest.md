@@ -1,7 +1,6 @@
 # ADR 0009 — One navigation manifest
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

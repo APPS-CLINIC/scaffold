@@ -1,7 +1,6 @@
 # ADR 0003 — Code quality gates
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

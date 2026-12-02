@@ -1,7 +1,6 @@
 # ADR 0011 — The URL holds the list view state
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

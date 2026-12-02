@@ -1,7 +1,6 @@
 # ADR 0007 — Tailwind CSS 3 and CSS variables for styling
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 

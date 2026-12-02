@@ -1,7 +1,6 @@
 # ADR 0013 — Table preferences kept in the browser
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
 
 ## Context
 
