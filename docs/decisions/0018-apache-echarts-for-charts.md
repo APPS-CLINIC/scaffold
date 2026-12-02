@@ -1,4 +1,4 @@
-# ADR 0017 — Apache ECharts for charts
+# ADR 0018 — Apache ECharts for charts
 
 - **Status:** Accepted
 - **Date:** 2026-12-02

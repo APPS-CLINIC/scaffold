@@ -31,4 +31,5 @@ format and the rules; use its template for a new record.
 | [0014](0014-translations-and-dates.md)                       | Translations and dates                              | Accepted |
 | [0015](0015-static-dictionaries-shared-by-the-whole-app.md)  | Static dictionaries shared by the whole application | Accepted |
 | [0016](0016-simulated-data-until-a-service-exists.md)        | Simulated data until a service exists               | Accepted |
-| [0017](0017-apache-echarts-for-charts.md)                    | Apache ECharts for charts                           | Accepted |
+| [0017](0017-storybook-for-shared-components.md)              | Storybook for shared components                     | Accepted |
+| [0018](0018-apache-echarts-for-charts.md)                    | Apache ECharts for charts                           | Accepted |
