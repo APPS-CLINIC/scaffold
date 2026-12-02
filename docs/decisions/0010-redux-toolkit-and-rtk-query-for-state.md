@@ -38,6 +38,10 @@ places and fetching, caching and cancellation are not written by hand in every s
 
 ## Alternatives considered
 
-- **TanStack Query with React context or Zustand.** Covers service data well, but URL mirroring,
-  preferences and cross-cutting listeners would need a second state tool.
-- **Fetching in components.** Every screen would repeat loading, error and cache logic.
+- **Redux core with hand-written thunks and caching.** Rebuilds what RTK Query provides.
+- **React Query with Zustand or React context.** A good pair, but two libraries for what one
+  covers.
+- **Several `createApi` instances.** Loses the shared cache and its invalidation.
+- **Thunks or `useEffect` for side effects.** Spreads reactive logic across components.
+- **Redux-Saga or Redux-Observable.** Too heavy at this scale; the listener middleware covers the
+  need.

@@ -22,9 +22,10 @@ user's language.
   application starts in it (else in Polish), and `<html lang>` follows it. The language is not
   part of the URL. Data that depends on the language, such as dictionaries (ADR 0015), is loaded
   again after a change.
-- **Dates.** Services send calendar dates as `yyyy-MM-dd`. `date-fns` parses, validates and
-  compares them, imported one function at a time. Display uses `Intl.DateTimeFormat` with the
-  active language. Both live in `src/i18n/dateFormats.ts`, which components call.
+- **Dates.** Services send and receive calendar dates as `yyyy-MM-dd`. `date-fns` parses,
+  validates, compares and writes them, imported one function at a time. Display uses
+  `Intl.DateTimeFormat` with the active language. Both live in `src/i18n/dateFormats.ts`, which
+  components call.
 
 ## Consequences
 
@@ -33,6 +34,10 @@ user's language.
 
 ## Alternatives considered
 
-- **FormatJS (react-intl).** ICU messages are more expressive than the application needs.
-- **Day.js or Moment.js for dates.** Moment is in maintenance mode; Day.js relies on plugins for
-  the validation the application needs. `date-fns` is tree-shakeable and works on plain `Date`.
+- **A hand-written translation layer.** react-i18next already handles interpolation, plurals and
+  language switching.
+- **FormatJS or Lingui.** Good alternatives; react-i18next is the most widely used in React.
+- **Translating service data in the frontend.** Costly and brittle; data is better translated at
+  its source.
+- **`parseISO` for calendar dates.** Accepts timestamps and shifts dates with an offset.
+- **Formatting with date-fns locales.** `Intl` already follows the active language.

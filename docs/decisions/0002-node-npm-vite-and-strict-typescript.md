@@ -40,7 +40,12 @@ review.
 
 ## Alternatives considered
 
-- **webpack or Create React App.** Slower builds and more configuration; Create React App is no
-  longer maintained.
-- **The Babel plugin for React.** Slower than SWC and gives nothing the application needs.
-- **pnpm or Yarn.** No gain that outweighs a second package manager in the team's setup.
+- **Create React App.** Effectively unmaintained, slow, with an opaque configuration.
+- **Next.js.** Brings server rendering, routing and server conventions the application does not
+  need.
+- **webpack from scratch.** Full control at the highest maintenance cost.
+- **The Babel-based `@vitejs/plugin-react`.** Works, but SWC is faster.
+- **pnpm.** Faster and with a stricter `node_modules`, but one more tool to install and pin.
+- **Yarn Plug'n'Play.** Capable, but brings editor and tooling friction.
+- **One loose `tsconfig.json`.** Mixes browser and Node types.
+- **`strict` without the extra flags.** Leaves unchecked index access to code review.

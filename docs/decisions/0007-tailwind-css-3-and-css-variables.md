@@ -31,6 +31,11 @@ to match them, share one set of colours and stay easy to change.
 
 ## Alternatives considered
 
-- **Tailwind CSS 4.** A different configuration model from the one the IWA components rely on.
-- **CSS Modules only.** Would duplicate what IWA already expresses in utilities.
-- **CSS-in-JS.** Runtime cost and a second styling model next to IWA's.
+- **Tailwind CSS 4.** Not aligned with the IWA stack, and its configuration and layer conventions
+  differ.
+- **Tailwind 3 without preflight.** Less global impact, but departs from the baseline the IWA
+  packages expect.
+- **CSS Modules only.** Do not generate the utilities IWA uses and add boilerplate for simple
+  components.
+- **Token values written into the Tailwind configuration.** A second source of truth next to
+  the CSS custom properties.

@@ -30,19 +30,14 @@ Rules:
 
 - `ui/` imports no feature, no store and no API. Its components receive data and callbacks
   through props.
-- A feature exposes what other code needs through its `index.ts`. Route pages import features
-  through that entry point.
-- Imports outside the current folder use the `@/` alias; imports inside it are relative.
-- Each feature's code reaches the bundle through the route that uses it, so it loads with that
-  route.
+- Route pages import a feature through its public entry point, the feature's `index.ts`.
 
 ## Consequences
 
 - A business area can be read, changed and removed as one folder.
 - Shared components stay reusable because they cannot reach into a feature.
-- A new screen does not grow the bundle of the others.
+- With lazy routes (ADR 0008), a new screen does not grow the bundle of the others.
 
 ## Alternatives considered
 
-- **Folders by technical type** (`components/`, `hooks/`, `services/` for the whole app). One
-  change touches many distant folders, and the boundaries between business areas disappear.
+None recorded when the layout was set up.

@@ -34,7 +34,7 @@ what a user sees and does rather than how a component is built.
 
 ## Alternatives considered
 
-- **Jest.** A second transform configuration next to Vite's and weaker support for native ES
+- **Jest.** Mature, but needs its own transform configuration and is slower with native ES
   modules.
-- **Browser-based component tests for everything.** Closer to reality but much slower; kept for
-  cases jsdom cannot cover.
+- **Playwright or Cypress only.** Right for end-to-end flows, too heavy and slow as the main
+  suite.

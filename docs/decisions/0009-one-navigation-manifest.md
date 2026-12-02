@@ -32,5 +32,9 @@ active. Kept in several places, they drift apart.
 
 ## Alternatives considered
 
-- **Navigation defined inside the route objects.** Mixes route loading with menu data and makes
-  the menu depend on page code.
+- **Separate manifests for global and entity navigation.** Every shared rule would be written
+  twice.
+- **Entity-specific behaviour hard-coded in the top bar or sidebar.** Each new entity would
+  change shared components.
+- **Page components, service data or Redux actions in the manifest.** The manifest would stop
+  being plain data and would pull page code into every bundle.

@@ -39,6 +39,11 @@ behave the same everywhere.
 
 ## Alternatives considered
 
-- **A hand-built table per screen.** Faster for the first screen, inconsistent by the third.
-- **Table configuration as JSON.** Cell components and filters are code and cannot be typed in
-  JSON.
+- **PrimeReact imported in each feature.** Leaks the library into feature code and repeats the
+  table set-up on every screen.
+- **Component names or rendering instructions in JSON.** Cell components and filters are code
+  and cannot be typed in JSON.
+- **Expanded details built from every property of a row.** Would show fields nobody chose to
+  display.
+- **A table that fetches and synchronises the URL itself.** Mixes presentation with data and
+  navigation policy.

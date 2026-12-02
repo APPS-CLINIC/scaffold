@@ -36,6 +36,10 @@ change that leaves no simulated code in production by accident.
 
 ## Alternatives considered
 
-- **A mock server such as MSW.** Simulates at the network level, but needs its own tooling and
-  set-up on every machine.
-- **Waiting for the service.** Moves frontend work to the end of every story.
+- **Switching endpoints to a JSON mock through an environment flag.** A second transport that
+  can drift from real HTTP behaviour.
+- **A slice with initial entities.** A second cache next to RTK Query's.
+- **Showing fixture data after a failed request.** Errors could be mistaken for live data.
+- **Writing RTK Query's internal state directly.** Its state shape is not a public contract.
+- **A local mock server.** Useful for fully interactive offline work, but more set-up than these
+  screens need.

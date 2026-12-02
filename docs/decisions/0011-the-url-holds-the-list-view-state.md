@@ -36,5 +36,10 @@ never break the application.
 
 ## Alternatives considered
 
-- **List state in Redux only.** Lost on refresh and not shareable.
-- **One encoded `filter` param.** Unreadable links and no natural mapping to service params.
+- **List state only in Redux or component state.** Lost on reload and not shareable.
+- **A two-way binding between URL and store.** Invites synchronisation loops.
+- **Parsing `URLSearchParams` by hand, or a validator that throws.** Verbose and fragile; one bad
+  link would break the screen.
+- **Unbounded filter keys and values.** Untrusted input would reach requests unchecked.
+- **Sending default values first and synchronising after mount.** A deep link would trigger a
+  wasted request with the defaults.

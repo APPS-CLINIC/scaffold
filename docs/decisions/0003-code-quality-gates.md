@@ -30,6 +30,8 @@ The checks must be the same for every developer and must run before code reaches
 
 ## Alternatives considered
 
-- **ESLint stylistic rules instead of Prettier.** More configuration for the same result.
-- **Checks only in the build pipeline.** Mistakes would surface after the push instead of before
-  the commit.
+- **ESLint for formatting too.** Slower and noisier than a formatter built for the purpose.
+- **Biome** for linting and formatting in one tool. Fast, but the ESLint plugins for TypeScript
+  and React are richer.
+- **No commit hook, checks in the build pipeline only.** Trivial formatting failures would
+  surface after the push and slow the loop down.

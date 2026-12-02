@@ -34,6 +34,12 @@ visited, and adding a page should not mean editing a long central route list.
 
 ## Alternatives considered
 
-- **React Router 7.** Not yet within the range the design system supports.
-- **TanStack Router.** Typed routes, but a different routing model, and nothing the application
-  needs justifies the change.
+- **React Router 7 with an override of the design system's peer range.** Risks duplicate or
+  incompatible router behaviour inside IWA components.
+- **TanStack Router.** Strong type-safe routes and search params, but React Router is the
+  lower-friction, widely known option and the one IWA works with.
+- **Every page in one central registry, or loaders in the navigation manifest.** Type-safe or
+  convenient, but every new page would edit a shared file, and the manifest would import page
+  code.
+- **Discovering route modules with `import.meta.glob`.** Less wiring, but implicit and not
+  type-checked against the manifest.

@@ -17,8 +17,8 @@ a design-system upgrade touches as little code as possible.
   built from PrimeReact, which IWA itself uses, so it follows the same theme.
 - **One import point.** `src/ui/index.ts` re-exports the IWA components the application uses,
   next to the application's own shared components: data tables, filters, toasts, headings,
-  icons. Features and pages import UI from `@/ui`, not from `iwa-react-components` or
-  `primereact`. The application shell uses IWA directly.
+  icons. Features and pages take their components from `@/ui`; an icon may be imported from its
+  own package. The application shell (top bar and sidebar) uses IWA directly.
 - **Own props at the boundary.** Shared components expose their own typed props. PrimeReact
   types and props do not reach feature code.
 - **Icons.** Product icons come from `ing-react-icons`. Generic icons come from PrimeIcons through
@@ -37,6 +37,6 @@ a design-system upgrade touches as little code as possible.
 
 ## Alternatives considered
 
-- **PrimeReact alone.** No organisation styling and no shared components.
-- **Importing IWA in every feature.** Simpler at first, but the usage is scattered and every
-  upgrade touches many files.
+- **Our own design system.** Would duplicate IWA and depart from the organisation's standard.
+- **PrimeReact imported directly in features.** Couples every feature to the library and leaves
+  no single place to see or change what the application uses.

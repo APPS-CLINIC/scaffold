@@ -31,6 +31,11 @@ and are small.
 
 ## Alternatives considered
 
-- **Labels in the frontend catalogues.** They would duplicate the service's data and drift from
-  it.
-- **One request per dictionary and screen.** More requests for the same data.
+- **Loading a dictionary only when a view first needs it.** The first table would open with
+  placeholders in several columns.
+- **Holding a view until the dictionaries arrive.** A slow dictionary request would hide data
+  that is already there.
+- **Frontend translations as a fallback for service labels.** Two sources of one label drift
+  apart.
+- **One request per dictionary.** The service serves them all from one endpoint; the hook asks
+  by name, so this can change without touching the views.
