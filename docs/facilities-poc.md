@@ -2,7 +2,7 @@
 
 Open **/facilities**, locally or on the shared environment: until the backend
 exists the preview is served in every build (see
-[ADR 0058](adr/0058-facilities-preview-at-facilities-in-every-build.md)). This page
+[ADR 0016](adr/0016-simulated-data-until-a-service-exists.md)). This page
 simulates a service using one flat synthetic catalogue. It sends no real
 Facilities HTTP requests. The customer Limits
 route is unchanged.
@@ -79,7 +79,6 @@ independent supplied group totals, never a sum of parents and descendants.
 All and the group filters, including Lending, use the same collapsed-root
 default. Selecting a group never fetches descendants automatically. All selects
 all groups; the separate Expand all action loads and expands the hierarchy.
-See [ADR 0050](adr/0050-group-filters-keep-facilities-lazy.md).
 
 ## Hierarchy presentation
 
@@ -88,17 +87,13 @@ like an editor's bracket-pair guides, show the hierarchy: an expanded parent
 opens a bracket in its depth colour at the top of its row, and the bracket closes
 at the bottom of its last visible descendant row. Nested brackets sit side by
 side in a fixed gutter. The caret is orange while a branch is closed and dark
-once open. The "Basic data" column has a grey surface. See
-[ADR 0054](adr/0054-flat-tree-rows-with-parent-stripes.md),
-[ADR 0056](adr/0056-bracket-guides-for-tree-rows.md) and
-[ADR 0057](adr/0057-bracket-guides-span-whole-rows.md).
+once open. The "Basic data" column has a grey surface.
 
 The "Facility level" chips above the toolbar open the tree: "1, 2, 3" expands
 every branch above business level three, loading the pages it needs like Expand
 all does. "1" collapses the tree and "1, …, 6" equals Expand all. They are not a
 filter: no row is hidden and nothing is written to the URL. Manual toggles keep
-working and do not change the chosen chip. See
-[ADR 0055](adr/0055-facility-level-chips-open-the-tree.md).
+working and do not change the chosen chip.
 
 ## Pending presentation
 
@@ -109,7 +104,7 @@ reuse useLoadingPhase (300 ms delay, 500 ms minimum visible interval).
 
 A pending child/root continuation adds placeholders at the requested location;
 already received siblings remain visible. Placeholder nodes never enter the
-transport DTO or downloaded JSON. See [ADR 0052](adr/0052-shared-pending-state-for-flat-and-tree-tables.md).
+transport DTO or downloaded JSON. See [ADR 0012](adr/0012-configuration-driven-data-tables-and-filters.md).
 
 ## Downloaded JSON
 
@@ -128,7 +123,7 @@ fixture or something sent to the table on entry.
 
 The asynchronous boundary is in `src/dev/facilities/facilitiesPreview.transport.ts`;
 the pure service functions remain separate. See
-[ADR 0049](adr/0049-asynchronous-facilities-preview-transport.md).
+[ADR 0016](adr/0016-simulated-data-until-a-service-exists.md).
 
 ## Remaining backend/product decisions
 
@@ -170,9 +165,5 @@ strict filtering and context, date bounds, URL navigation and filter drafts,
 summary double-count prevention, precomputed currency variants, inactive icon
 information, and interactive panel keyboard/focus behavior.
 
-See [ADR 0046](adr/0046-facilities-hierarchy-as-a-development-poc.md).
-The shared UI contract is refined by
-[ADR 0047](adr/0047-shared-table-fields-cells-and-toolbar.md).
-
-The lazy transport proposal is defined by
-[ADR 0048](adr/0048-lazy-facilities-preview-data-contract.md).
+The decisions behind the preview are [ADR 0012](adr/0012-configuration-driven-data-tables-and-filters.md) (shared tables) and
+[ADR 0016](adr/0016-simulated-data-until-a-service-exists.md) (simulated data).

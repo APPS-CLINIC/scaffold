@@ -34,8 +34,7 @@ decision.
 **The URL is the single source of truth** for route and queryable view state;
 Redux holds a one-way **mirror** of that state. Every distinct content pathname
 emits `routeChanged`, while validated query changes use their feature-specific
-actions. See [ADR 0006](../adr/0006-url-as-single-source-of-truth.md) and
-[ADR 0024](../adr/0024-canonical-route-transitions-in-redux.md).
+actions. See [ADR 0011](../adr/0011-the-url-holds-the-list-view-state.md).
 
 ## Layer by layer
 
@@ -57,9 +56,9 @@ Next to the server cache and the URL mirror, the store holds one slice of
 keyed by table id. `main.tsx` preloads it from storage before the first render
 through a small storage port (`localStorage` today, a per-user endpoint later),
 and only an explicit Save or Restore defaults writes it back.
-→ [ADR 0007](../adr/0007-redux-toolkit-and-rtk-query.md),
-[ADR 0028](../adr/0028-development-preview-data-through-rtk-query.md),
-[ADR 0034](../adr/0034-user-table-preferences-in-a-persisted-redux-slice.md)
+→ [ADR 0010](../adr/0010-redux-toolkit-and-rtk-query-for-state.md),
+[ADR 0013](../adr/0013-table-preferences-kept-in-the-browser.md),
+[ADR 0016](../adr/0016-simulated-data-until-a-service-exists.md)
 
 ### 2. URL state — `src/features/urlState`
 
@@ -68,8 +67,7 @@ default), so a bad URL never breaks the view; defaults are stripped at
 serialization for short, shareable links. `UrlStateSync` mirrors URL→store
 one-way: `routeChanged` carries the full pathname plus derived section/item IDs,
 while `listQueryChanged` carries validated list parameters.
-→ [ADR 0008](../adr/0008-zod-total-parsing-of-search-params.md),
-[ADR 0006](../adr/0006-url-as-single-source-of-truth.md)
+→ [ADR 0011](../adr/0011-the-url-holds-the-list-view-state.md)
 
 ### 3. Derived reads and side effects — selectors + listeners
 
@@ -79,8 +77,8 @@ when the query changes — without thunks in components. The first listener in
 the codebase persists table settings: because the middleware is a singleton
 shared by every store, the app shell registers that listener after `makeStore`
 instead of a module-scope import, so test stores stay writer-free.
-→ [ADR 0009](../adr/0009-reselect-and-listener-middleware.md),
-[ADR 0034](../adr/0034-user-table-preferences-in-a-persisted-redux-slice.md)
+→ [ADR 0010](../adr/0010-redux-toolkit-and-rtk-query-for-state.md),
+[ADR 0013](../adr/0013-table-preferences-kept-in-the-browser.md)
 
 ### 4. Adding a feature
 
@@ -114,9 +112,8 @@ only, never the previous customer's `data`. `keepUnusedDataFor: 0` still
 evicts the transport cache when the layout leaves or the customer id changes,
 so nothing retains historical customers. Switching between that customer's
 L2/L3 pages does not remount the anchor or issue another request.
-→ [ADR 0026](../adr/0026-extensible-feature-filters-in-list-urls.md),
-[ADR 0038](../adr/0038-list-filters-as-service-named-url-params.md),
-[ADR 0031](../adr/0031-customer-summary-read-directly-from-rtk-query.md)
+→ [ADR 0010](../adr/0010-redux-toolkit-and-rtk-query-for-state.md),
+[ADR 0011](../adr/0011-the-url-holds-the-list-view-state.md)
 
 ### 5. Generic data tables
 
@@ -143,10 +140,8 @@ settings has no filter. The feature keeps the values in the URL as
 service-named params and sends only the filters of fields in use. Options come
 from the service: short lists load whole and are searched in the browser, long
 ones are searched on the service as the user types.
-→ [ADR 0025](../adr/0025-configuration-driven-generic-data-tables.md),
-[ADR 0034](../adr/0034-user-table-preferences-in-a-persisted-redux-slice.md),
-[ADR 0039](../adr/0039-table-filters-declared-in-the-field-config.md),
-[ADR 0040](../adr/0040-filter-options-from-the-service.md)
+→ [ADR 0012](../adr/0012-configuration-driven-data-tables-and-filters.md),
+[ADR 0013](../adr/0013-table-preferences-kept-in-the-browser.md)
 
 ### 6. UI seam — `src/ui`
 
@@ -154,29 +149,27 @@ Flat and hierarchical tables now share typed field configuration and TableCell
 dispatch. TableToolbar and TableActions share list controls while owners choose
 their expansion keys and keep URL/data policies. Facilities reuses the existing
 date, text, status and link cells; only domain composition stays in the feature.
-→ [ADR 0047](../adr/0047-shared-table-fields-cells-and-toolbar.md).
+→ [ADR 0012](../adr/0012-configuration-driven-data-tables-and-filters.md).
 
 The Facilities pre-contract PoC adds a separate TreeDataTable for hierarchical
 rows. It has one shared column grid and no pagination; GenericDataTable keeps
 its responsive detail accordion. The root/child-page data proposal and interactive
 page are development-only until a real endpoint is agreed. This deliberately
 does not invent an RTK Query endpoint or a production fallback.
-→ [ADR 0046](../adr/0046-facilities-hierarchy-as-a-development-poc.md),
+→ [ADR 0016](../adr/0016-simulated-data-until-a-service-exists.md),
 [Facilities PoC](../facilities-poc.md).
 
 The development Facilities data source now exercises the proposed lazy DTO
 contract: explicit child metadata, bounded sibling responses, a separate
 loaded projection in RTK Query, and a root-only JSON export.
-→ [ADR 0048](../adr/0048-lazy-facilities-preview-data-contract.md).
+→ [ADR 0016](../adr/0016-simulated-data-until-a-service-exists.md).
 
 TreeDataTable rows are not indented; bracket guides in each parent's depth
 colour show nesting, and Facilities' level chips open the tree to a business
 level instead of filtering it. Until the backend exists, the preview is served
 at `/facilities` in every build, so it can be tried on the shared environment.
-→ [ADR 0058](../adr/0058-facilities-preview-at-facilities-in-every-build.md),
-[ADR 0054](../adr/0054-flat-tree-rows-with-parent-stripes.md),
-[ADR 0055](../adr/0055-facility-level-chips-open-the-tree.md),
-[ADR 0056](../adr/0056-bracket-guides-for-tree-rows.md).
+→ [ADR 0012](../adr/0012-configuration-driven-data-tables-and-filters.md),
+[ADR 0016](../adr/0016-simulated-data-until-a-service-exists.md).
 
 Everything imports UI primitives from `@/ui`, a thin stub layer, so the
 organization's internal UI library can be plugged in within a single folder
@@ -188,7 +181,7 @@ controls), and the due-date filter (`DueDateFilter`,
 `filterByDueDate`), which carries no customer vocabulary. The view that shows the
 filter keeps its choice in local state; it hides loaded rows and reaches no
 endpoint, so it stays out of the URL.
-→ [ADR 0037](../adr/0037-generic-due-date-filter-in-the-ui-seam.md)
+→ [ADR 0012](../adr/0012-configuration-driven-data-tables-and-filters.md)
 
 ### 7. Routing — `src/routes`
 
@@ -234,12 +227,9 @@ pathless `CustomerSummaryLayout`, while the other customer pages render
 through that layout's panel and outlet. This makes the summary policy
 explicit in route topology without sacrificing one-request behavior across
 tab and deep-link navigation.
-→ [ADR 0020](../adr/0020-routing-react-router-v6-for-iwa-compatibility.md),
-[ADR 0023](../adr/0023-configurable-navigation-icon-components.md),
-[ADR 0024](../adr/0024-canonical-route-transitions-in-redux.md),
-[ADR 0027](../adr/0027-section-scoped-lazy-page-route-modules.md),
-[ADR 0030](../adr/0030-unified-configurable-navigation-manifest.md),
-[ADR 0032](../adr/0032-explicit-route-objects-for-customer-detail-tree.md)
+→ [ADR 0008](../adr/0008-react-router-6-with-lazy-section-routes.md),
+[ADR 0009](../adr/0009-one-navigation-manifest.md),
+[ADR 0011](../adr/0011-the-url-holds-the-list-view-state.md)
 
 ## How a single interaction flows
 

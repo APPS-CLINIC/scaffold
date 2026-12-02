@@ -39,8 +39,7 @@ shows neither. The customer table passes an IWA `RichNotification`
 While `loading`, the table keeps its headers and shows placeholder rows in
 place of any rows on screen, and hides the paginator. The owner decides when a
 load shows: the customer view waits 300 ms, so a quick answer swaps the rows
-without a flash, and adds a notice with a way back
-([ADR 0043](../../docs/adr/0043-list-loading-with-a-way-back.md)).
+without a flash, and adds a notice with a way back.
 
 The config is **one flat `fields` list** — every field can render as a column.
 At runtime the table measures its container and shows, in display order, as
@@ -186,7 +185,7 @@ function CustomersList() {
 A domain-neutral filter over calendar dates, shown as multiple-choice IWA `Chips`:
 **All · Up to 30 days · Over 30 days · Overdue** (`common.dueDateFilter.*`). The
 user can combine windows. The owning view keeps the chosen windows in local
-state and filters its own items. See [ADR 0037](../../docs/adr/0037-generic-due-date-filter-in-the-ui-seam.md).
+state and filters its own items. See [ADR 0012](../../docs/adr/0012-configuration-driven-data-tables-and-filters.md).
 
 - `dueDateWindow(date, today?)` returns `'overdue'` (before today),
   `'upTo30Days'` (today through today + 30 days), `'over30Days'` or `null` for a
@@ -287,7 +286,7 @@ component. Both primitives forward refs/HTML attributes and merge caller classes
 An optional `allExpanded` overrides the known-key calculation when unloaded
 branches or continuation pages mean expansion is not complete.
 
-See [ADR 0047](../../docs/adr/0047-shared-table-fields-cells-and-toolbar.md).
+See [ADR 0012](../../docs/adr/0012-configuration-driven-data-tables-and-filters.md).
 
 ## `GenericSearch`
 
@@ -298,7 +297,7 @@ search applied now: `value` is that search and `onSearch` receives the next one
 three characters searches for `''`, the full list. The field keeps what the
 user typed, and it takes over `value` when the search changes from outside,
 e.g. on Back. The owner decides where the search lives: a server-paged list
-keeps it in the URL's `q` (ADR 0006), and `replace` keeps typing out of the
+keeps it in the URL's `q` (ADR 0011), and `replace` keeps typing out of the
 browser history.
 
 `initialText` mounts the field with another text than `value`, e.g. a search
@@ -329,7 +328,7 @@ value list; selecting an option emits exactly one value. It is shared through
 A table field declares the control that filters it, next to its cell
 component: `filter: tableFilter(Component, props)`. `tableFilter` checks the
 props against the control's type. A filter works on URL params named like the
-service params (ADR 0038): the field's name, or `filterParam` when the service
+service params (ADR 0011): the field's name, or `filterParam` when the service
 calls it differently. The built-in controls:
 
 - `MultiSelectFilter` (`options`: `{ value, labelKey }` or `{ value, label }`,
@@ -359,8 +358,7 @@ calls it differently. The built-in controls:
   are wanted. The chip runs the hook with `text: ''` and `load: false`: it needs
   only the names of the picked values. The hook may also return `loadMore` and
   `loadingMore` for a list loaded a page at a time. See
-  [ADR 0040](../../docs/adr/0040-filter-options-from-the-service.md) and
-  [ADR 0045](../../docs/adr/0045-filter-lists-loaded-a-page-at-a-time.md).
+  [ADR 0012](../../docs/adr/0012-configuration-driven-data-tables-and-filters.md).
 
 Every control receives `TableFilterProps` — `inputId` for the row label,
 `labelId` for controls with several inputs, `param`, the `values` of the params
@@ -380,11 +378,11 @@ shown. Pass the fields the table uses —
 `useTableColumnSettings(config).config.fields` — so the filters follow the
 column order and a removed field has no row and no chip, and pass the values
 the owner actually applies, so every chip is a filter in effect. The owner
-keeps the values (a server-paged list keeps them in the URL, ADR 0038), decides
+keeps the values (a server-paged list keeps them in the URL, ADR 0011), decides
 what happens to the value of a removed field, and uses
 `replaceTableFilters(current, fields, next)` to write the params of its fields
 while keeping others. See
-[ADR 0039](../../docs/adr/0039-table-filters-declared-in-the-field-config.md).
+[ADR 0012](../../docs/adr/0012-configuration-driven-data-tables-and-filters.md).
 
 The dialog can also be opened by the owner: `dialogValues` holds the values the
 dialog starts from while it is open, or `null` while it is closed, and
@@ -479,8 +477,7 @@ app keeps the same timing: `idle` for the first 300 ms, then `loading` for at
 least 500 ms, and `slow` once the same `request` has taken 10 s. `request` is
 any string that names the request; a new one while loading starts the 10 s
 again. `listLoadCause` (`@/features/urlState/listLoadCause`) tells what a list
-load changes, so its notice can offer the matching way back
-([ADR 0043](../../docs/adr/0043-list-loading-with-a-way-back.md)).
+load changes, so its notice can offer the matching way back.
 `ListToolbarSkeleton` stands in for the toolbar above a list (the data date,
 the filters and the search) until the first list arrives.
 
@@ -565,10 +562,10 @@ notice.update({ icon: <ToastErrorIcon />, message: t('customers.export.failed') 
 The newest toast is on screen; it drops the toasts it covers unless they are
 persistent, and a persistent toast comes back once the toasts over it go.
 `update()` replaces a toast where it is, and `hide()` hides only its own toast
-([ADR 0044](../../docs/adr/0044-generic-toasts.md)). `ToastProvider` wraps the
+([ADR 0006](../../docs/adr/0006-iwa-design-system-behind-the-ui-layer.md)). `ToastProvider` wraps the
 routed content in `RootLayout`, inside the router, and pins the IWA `Snackbar`
 to the bottom of the screen across the content it wraps, not the whole window
-([ADR 0041](../../docs/adr/0041-toasts-span-the-page-content.md)).
+([ADR 0006](../../docs/adr/0006-iwa-design-system-behind-the-ui-layer.md)).
 `renderWithProviders` includes the host, so tests need nothing extra; a test
 that mocks the `@/ui` barrel adds `Snackbar` to the mock.
 

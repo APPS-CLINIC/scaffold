@@ -19,7 +19,7 @@ docs/
 │  └─ 03-scope-alignment.md
 └─ adr/                 ← the "why": one decision per file, immutable once accepted
    ├─ README.md
-   ├─ 0000-record-architecture-decisions.md
+   ├─ 0001-record-architecture-decisions.md
    └─ ...
 ```
 

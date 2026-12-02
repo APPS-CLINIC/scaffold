@@ -324,5 +324,4 @@ również po rozwinięciu tabeli; nie eksportuje całego scalonego cache.
 - [Transport asynchroniczny](../src/dev/facilities/facilitiesPreview.transport.ts).
 - [Adapter DTO i scalanie stron w cache](../src/dev/facilities/facilitiesPreview.api.ts).
 - [Sterowanie pobieraniem i „Rozwiń wszystko”](../src/dev/facilities/FacilitiesPreviewPage.tsx).
-- [ADR 0048 — kontrakt lazy loading](adr/0048-lazy-facilities-preview-data-contract.md).
-- [ADR 0050 — filtry grup i lazy loading](adr/0050-group-filters-keep-facilities-lazy.md).
+- [ADR 0016 — symulowane dane, dopóki nie ma serwisu](adr/0016-simulated-data-until-a-service-exists.md).

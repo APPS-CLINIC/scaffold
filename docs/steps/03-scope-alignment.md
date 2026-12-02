@@ -20,12 +20,12 @@ virtualization, the RTK Query cache, reselect, and manual chunks.
 
 ## What we are tuning (new ADRs)
 
-| ADR                                                            | Decision                                                                                         | Source          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------- |
-| [0013](../adr/0013-iwa-components-primereact.md)               | The `@/ui` seam targets **IWA Components (PrimeReact)**; Toast primitive; "Hello World with IWA" | demo + planning |
-| [0014](../adr/0014-internationalization-i18n.md)               | **i18n** from this phase on: static keys on the frontend, backend data (potentially) translated  | BIX demo        |
-| [0021](../adr/0021-tailwind-v3-for-iwa-compatibility.md)       | **Tailwind CSS v3** via PostCSS, aligned with the IWA stack                                      | IWA integration |
-| [0023](../adr/0023-configurable-navigation-icon-components.md) | Persistent typed navigation with directly configurable IWA icons                                 | BIX demo        |
+| ADR                                                          | Decision                                                                                         | Source          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | --------------- |
+| [0006](../adr/0006-iwa-design-system-behind-the-ui-layer.md) | The `@/ui` seam targets **IWA Components (PrimeReact)**; Toast primitive; "Hello World with IWA" | demo + planning |
+| [0014](../adr/0014-translations-and-dates.md)                | **i18n** from this phase on: static keys on the frontend, backend data (potentially) translated  | BIX demo        |
+| [0007](../adr/0007-tailwind-css-3-and-css-variables.md)      | **Tailwind CSS v3** via PostCSS, aligned with the IWA stack                                      | IWA integration |
+| [0009](../adr/0009-one-navigation-manifest.md)               | Persistent typed navigation with directly configurable IWA icons                                 | BIX demo        |
 
 ## Impact on tooling and process
 

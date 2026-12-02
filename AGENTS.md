@@ -66,7 +66,7 @@ double is not evidence that those remaining gates passed.
 ### Component catalogue
 
 Storybook configuration lives in `.storybook/`; the scenarios and isolated owner
-examples live in `src/stories/`. See `docs/storybook.md` and ADR 0051. Keep real UI
+examples live in `src/stories/`. See `docs/storybook.md` and ADR 0017. Keep real UI
 imports in Storybook; Vitest-only aliases must never leak into its Vite config.
 Story data uses the existing service/RTK Query seam with per-store dependencies.
 
@@ -74,17 +74,17 @@ Story data uses the existing service/RTK Query seam with per-store dependencies.
 
 Choices only — the rationale for each lives in its ADR:
 
-| Concern    | Choice                                                 | Decision                                                                                                        |
-| ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Build      | Vite 6 + `@vitejs/plugin-react-swc`, strict TypeScript | [0001](docs/adr/0001-build-tooling-vite-swc.md), [0002](docs/adr/0002-typescript-strict-and-project-config.md)  |
-| State      | Redux Toolkit + reselect; RTK Query (single `baseApi`) | [0007](docs/adr/0007-redux-toolkit-and-rtk-query.md), [0009](docs/adr/0009-reselect-and-listener-middleware.md) |
-| Routing    | React Router v6 (IWA-compatible)                       | [0020](docs/adr/0020-routing-react-router-v6-for-iwa-compatibility.md)                                          |
-| Validation | Zod for URL search params                              | [0008](docs/adr/0008-zod-total-parsing-of-search-params.md)                                                     |
-| Styling    | CSS modules + Tailwind v3 utilities                    | [0021](docs/adr/0021-tailwind-v3-for-iwa-compatibility.md)                                                      |
-| i18n       | i18next + react-i18next (`pl`/`en`)                    | [0014](docs/adr/0014-internationalization-i18n.md)                                                              |
-| Dates      | date-fns for parsing and comparing calendar dates      | [0036](docs/adr/0036-date-fns-for-calendar-dates.md)                                                            |
-| Testing    | Vitest + Testing Library                               | [0005](docs/adr/0005-testing-vitest-testing-library.md)                                                         |
-| UI library | IWA Components / PrimeReact behind the `src/ui` seam   | [0013](docs/adr/0013-iwa-components-primereact.md)                                                              |
+| Concern    | Choice                                                 | Decision                                                         |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| Build      | Vite 6 + `@vitejs/plugin-react-swc`, strict TypeScript | [0002](docs/adr/0002-node-npm-vite-and-strict-typescript.md)     |
+| State      | Redux Toolkit + reselect; RTK Query (single `baseApi`) | [0010](docs/adr/0010-redux-toolkit-and-rtk-query-for-state.md)   |
+| Routing    | React Router v6 (IWA-compatible)                       | [0008](docs/adr/0008-react-router-6-with-lazy-section-routes.md) |
+| Validation | Zod for URL search params                              | [0011](docs/adr/0011-the-url-holds-the-list-view-state.md)       |
+| Styling    | CSS modules + Tailwind v3 utilities                    | [0007](docs/adr/0007-tailwind-css-3-and-css-variables.md)        |
+| i18n       | i18next + react-i18next (`pl`/`en`)                    | [0014](docs/adr/0014-translations-and-dates.md)                  |
+| Dates      | date-fns for parsing and comparing calendar dates      | [0014](docs/adr/0014-translations-and-dates.md)                  |
+| Testing    | Vitest + Testing Library                               | [0004](docs/adr/0004-testing-with-vitest-and-testing-library.md) |
+| UI library | IWA Components / PrimeReact behind the `src/ui` seam   | [0006](docs/adr/0006-iwa-design-system-behind-the-ui-layer.md)   |
 
 ## Layout
 
@@ -93,7 +93,7 @@ src/
 ├─ app/          # store, typed hooks (useAppSelector/Dispatch), listener middleware, rootReducer
 ├─ api/          # baseApi — the single RTK Query api; features inject endpoints
 ├─ dev/          # dev-only preview data profiles (excluded from production) and the
-│                #   pre-backend Facilities preview at /facilities (lazy chunk, ADR 0058)
+│                #   pre-backend Facilities preview at /facilities (lazy chunk, ADR 0016)
 ├─ features/
 │  └─ urlState/  # Zod list-query schema (1-based `page`), Redux mirror of the URL,
 │                # selectors, <UrlStateSync/>, useListQueryState (write hook)

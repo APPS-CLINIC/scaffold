@@ -11,7 +11,7 @@ code and from old pull requests, and a decision is easy to reverse by accident.
 ## Decision
 
 - Architecturally significant decisions are kept as architecture decision records (ADRs) in
-  `docs/decisions/`, one Markdown file per decision, named `NNNN-short-title.md` and numbered in
+  `docs/adr/`, one Markdown file per decision, named `NNNN-short-title.md` and numbered in
   order. `README.md` in the folder lists them with their status.
 - A record is short. It states the forces, the decision and its consequences, not the
   implementation; code details belong in the code.

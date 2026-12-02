@@ -1,12 +1,12 @@
 # Design Review: Customer Summary and Contextual Navigation
 
-Reviewed against: `DESIGN_BRIEF.md`, `INFORMATION_ARCHITECTURE.md`, the customer-detail task, the supplied Figma reference, and ADR 0030
+Reviewed against: `DESIGN_BRIEF.md`, `INFORMATION_ARCHITECTURE.md`, the customer-detail task, the supplied Figma reference, and ADR 0009
 Philosophy: Calm, functional banking workspace with contextual disclosure
 Date: 2026-09-02
 
 The original brief predates the customer-detail requirement and describes only
 flat section menus. The recursive customer tree reviewed here is an intentional
-extension required by the accepted task and ADR 0030; it is not treated as an
+extension required by the accepted task and ADR 0009; it is not treated as an
 unplanned accordion-navigation deviation.
 
 ## Screenshots Captured

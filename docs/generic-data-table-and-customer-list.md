@@ -231,7 +231,7 @@ config's `id`, hydrated from storage before the first render and written only
 when the user saves or restores defaults. `useTableColumnSettings(config)`
 resolves the effective configuration from it; the table itself never reads
 Redux. See
-[ADR 0034](adr/0034-user-table-preferences-in-a-persisted-redux-slice.md).
+[ADR 0013](adr/0013-table-preferences-kept-in-the-browser.md).
 
 ## Transport model and response adapter
 
@@ -360,13 +360,12 @@ additional pages without adding feature-specific conditions to the router.
 
 ## Architecture references
 
-- [ADR 0006 — URL as the single source of truth](adr/0006-url-as-single-source-of-truth.md)
-- [ADR 0007 — Redux Toolkit and RTK Query](adr/0007-redux-toolkit-and-rtk-query.md)
-- [ADR 0013 — IWA Components and PrimeReact behind the UI seam](adr/0013-iwa-components-primereact.md)
-- [ADR 0025 — Configuration-driven generic data tables](adr/0025-configuration-driven-generic-data-tables.md)
-- [ADR 0026 — Extensible feature filters in list URLs](adr/0026-extensible-feature-filters-in-list-urls.md)
-- [ADR 0027 — Section-scoped lazy page route modules](adr/0027-section-scoped-lazy-page-route-modules.md)
-- [ADR 0028 — Development preview data through RTK Query](adr/0028-development-preview-data-through-rtk-query.md)
+- [ADR 0006 — IWA design system behind the `@/ui` layer](adr/0006-iwa-design-system-behind-the-ui-layer.md)
+- [ADR 0008 — React Router 6 with lazy, section-scoped routes](adr/0008-react-router-6-with-lazy-section-routes.md)
+- [ADR 0010 — Redux Toolkit and RTK Query for state](adr/0010-redux-toolkit-and-rtk-query-for-state.md)
+- [ADR 0011 — The URL holds the list view state](adr/0011-the-url-holds-the-list-view-state.md)
+- [ADR 0012 — Configuration-driven data tables and filters](adr/0012-configuration-driven-data-tables-and-filters.md)
+- [ADR 0016 — Simulated data until a service exists](adr/0016-simulated-data-until-a-service-exists.md)
 
 ## Validation
 

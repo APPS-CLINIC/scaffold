@@ -6,7 +6,7 @@ applyTo: 'src/ui/**'
 # `src/ui` — the UI seam
 
 - This folder is a seam for the organization's UI library (target: IWA
-  Components / PrimeReact, see `docs/adr/0013`). Exported names and prop
+  Components / PrimeReact, see `docs/adr/0006`). Exported names and prop
   contracts from `src/ui/index.ts` are the public API — do not rename or
   change them without an explicit request; the rest of the app depends on
   them.
@@ -23,7 +23,7 @@ function`, thrown from the manifest rather than from the cycle.
   (`useCustomIcon` is the example), exported from the same barrel. Only
   store-bound hooks belong in `src/app/hooks.ts`. There is no third home for
   hooks: a second copy under another folder is a duplicate, not a variant.
-- Style new primitives with Tailwind v3 utilities (see `docs/adr/0021`):
+- Style new primitives with Tailwind v3 utilities (see `docs/adr/0007`):
   no new CSS/CSS-module files. Colors come from the design tokens in
   `src/styles/global.css`, referenced as arbitrary values —
   `bg-[var(--surface)]`, `border-[var(--border)]`, `text-[var(--muted)]`.

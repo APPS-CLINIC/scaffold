@@ -40,12 +40,12 @@ route literal whose static segments equal the context items' `segment` values; a
 co-located test asserts that equality (and the index redirect, and
 `caseSensitive` on every static child) against the manifest rather than
 generating the tree from it, because a fixed, flat shape does not justify
-runtime derivation (ADR 0032). Every configured destination has
+runtime derivation (ADR 0008). Every configured destination has
 an explicit route-level page — or, until a real page exists, an inline
 `SectionPage` placeholder — without putting presentation imports in the
 manifest. `CustomerDetailLayout` is therefore a path-independent persistent
 shell: it keeps the summary subscription anchor and heading mounted while the
-selected page is replaced through its outlet (ADR 0031). The dashboard route
+selected page is replaced through its outlet (ADR 0010). The dashboard route
 is a direct child and renders its own page without the shared summary panel.
 A pathless `CustomerSummaryLayout` sibling owns the panel and an outlet for
 every other current customer page, so their content changes without
@@ -60,7 +60,7 @@ display copy. The manifest currently derives `/customers/:id/dashboard`,
 the active i18n catalog, so changing language never changes a route or deep
 link. The bare `/customers/:id` route redirects to
 `/customers/:id/general-data` because `general-data` is the customer context's
-configured default item. ADR 0030 records the complete manifest contract.
+configured default item. ADR 0009 records the navigation manifest.
 
 ### URL-driven active state
 
@@ -352,15 +352,11 @@ new route omits `caseSensitive: true`.
 
 ## Architecture references
 
-- [ADR 0006 — URL as the single source of truth](adr/0006-url-as-single-source-of-truth.md)
-- [ADR 0013 — IWA Components behind the UI seam](adr/0013-iwa-components-primereact.md)
-- [ADR 0020 — React Router v6 for IWA compatibility](adr/0020-routing-react-router-v6-for-iwa-compatibility.md)
-- [ADR 0023 — Configurable and persistent contextual navigation](adr/0023-configurable-navigation-icon-components.md)
-- [ADR 0024 — Canonical route transitions in the Redux URL mirror](adr/0024-canonical-route-transitions-in-redux.md)
-- [ADR 0027 — Section-scoped lazy page route modules](adr/0027-section-scoped-lazy-page-route-modules.md)
-- [ADR 0030 — Unified configurable navigation manifest](adr/0030-unified-configurable-navigation-manifest.md)
-- [ADR 0031 — Customer summary read directly from RTK Query](adr/0031-customer-summary-read-directly-from-rtk-query.md)
-- [ADR 0032 — Explicit route objects for the customer detail tree](adr/0032-explicit-route-objects-for-customer-detail-tree.md)
+- [ADR 0006 — IWA design system behind the `@/ui` layer](adr/0006-iwa-design-system-behind-the-ui-layer.md)
+- [ADR 0008 — React Router 6 with lazy, section-scoped routes](adr/0008-react-router-6-with-lazy-section-routes.md)
+- [ADR 0009 — One navigation manifest](adr/0009-one-navigation-manifest.md)
+- [ADR 0010 — Redux Toolkit and RTK Query for state](adr/0010-redux-toolkit-and-rtk-query-for-state.md)
+- [ADR 0011 — The URL holds the list view state](adr/0011-the-url-holds-the-list-view-state.md)
 - [Design brief](../.design/contextual-sidebar-navigation/DESIGN_BRIEF.md)
 - [Information architecture](../.design/contextual-sidebar-navigation/INFORMATION_ARCHITECTURE.md)
 

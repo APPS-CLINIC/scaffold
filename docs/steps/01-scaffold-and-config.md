@@ -9,15 +9,15 @@ application architecture exists (that is [Step 02](02-app-architecture.md)).
 
 ## What this step establishes
 
-| Area                   | Files                                                                                           | ADR                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Build / dev / HMR      | `vite.config.ts`, `index.html`                                                                  | [0001](../adr/0001-build-tooling-vite-swc.md)               |
-| Language configuration | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`                                      | [0002](../adr/0002-typescript-strict-and-project-config.md) |
-| Package manager        | `package.json`, `package-lock.json`, `.nvmrc`                                                   | [0003](../adr/0003-package-manager-npm.md)                  |
-| Quality gates          | `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.editorconfig`, `.husky/pre-commit` | [0004](../adr/0004-code-quality-gates.md)                   |
-| Testing                | `vite.config.ts` (`test`), `vitest.setup.ts`                                                    | [0005](../adr/0005-testing-vitest-testing-library.md)       |
-| Environment / editor   | `.env.example`, `.gitignore`, `.vscode/extensions.json`                                         | —                                                           |
-| Process                | `CONTRIBUTING.md`                                                                               | —                                                           |
+| Area                   | Files                                                                                           | ADR                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Build / dev / HMR      | `vite.config.ts`, `index.html`                                                                  | [0002](../adr/0002-node-npm-vite-and-strict-typescript.md)     |
+| Language configuration | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`                                      | [0002](../adr/0002-node-npm-vite-and-strict-typescript.md)     |
+| Package manager        | `package.json`, `package-lock.json`, `.nvmrc`                                                   | [0002](../adr/0002-node-npm-vite-and-strict-typescript.md)     |
+| Quality gates          | `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.editorconfig`, `.husky/pre-commit` | [0003](../adr/0003-code-quality-gates.md)                      |
+| Testing                | `vite.config.ts` (`test`), `vitest.setup.ts`                                                    | [0004](../adr/0004-testing-with-vitest-and-testing-library.md) |
+| Environment / editor   | `.env.example`, `.gitignore`, `.vscode/extensions.json`                                         | —                                                              |
+| Process                | `CONTRIBUTING.md`                                                                               | —                                                              |
 
 ## How the pieces fit together
 

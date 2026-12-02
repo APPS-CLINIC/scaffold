@@ -90,7 +90,7 @@ those dependencies. Do not use the repository's test doubles as a visual theme.
 scenario tests under the existing Vitest-only aliases. They do not establish
 that the real design system passes visual or accessibility checks.
 
-See [ADR 0051](adr/0051-storybook-for-table-components.md).
+See [ADR 0017](adr/0017-storybook-for-shared-components.md).
 
 ## Diagnosing failures after transferring code
 

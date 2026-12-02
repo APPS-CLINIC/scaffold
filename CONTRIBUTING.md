@@ -91,7 +91,7 @@ messages (`src/i18n/messages/pl.ts`).
 
 The same checks that CI runs are available locally, and the most important
 ones fire automatically on commit thanks to **Husky** + **lint-staged**
-(see [`docs/adr/0004-code-quality-gates.md`](docs/adr/0004-code-quality-gates.md)):
+(see [`docs/adr/0003-code-quality-gates.md`](docs/adr/0003-code-quality-gates.md)):
 
 ```bash
 npm install         # once, to install dependencies and Git hooks (prepare)
