@@ -75,7 +75,6 @@ keep ADRs at all; use it as the template for new records.
 | [0057](0057-bracket-guides-span-whole-rows.md)                    | Bracket guides span whole rows                      | Accepted               |
 | [0058](0058-facilities-preview-at-facilities-in-every-build.md)   | Facilities preview at /facilities in every build    | Accepted               |
 | [0059](0059-static-dictionaries-shared-by-the-whole-app.md)       | Static dictionaries shared by the whole app         | Accepted               |
-| [0060](0060-fm-limits-loaded-once-and-narrowed-in-the-browser.md) | FM limits loaded once and narrowed in the browser   | Accepted               |
 
 ### Step 03 — Scope alignment (discovery)
 
