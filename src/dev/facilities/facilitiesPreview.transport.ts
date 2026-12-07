@@ -49,7 +49,7 @@ export function createFacilitiesPreviewTransport({
 
 export const facilitiesPreviewTransport = createFacilitiesPreviewTransport();
 
-/** A per-store dependency keeps concurrently rendered stories independent. */
+/** A transport passed as a store dependency replaces the shared one for that store. */
 export function getFacilitiesPreviewTransport(extra: unknown): FacilitiesPreviewTransport {
   if (extra && typeof extra === 'object' && 'facilitiesPreviewTransport' in extra) {
     const transport = extra.facilitiesPreviewTransport;

@@ -5,8 +5,8 @@ Stan implementacji: **10.11.2026**.
 ## 1. Status kontraktu
 
 Poniżej opisujemy **obecny model FE i propozycję do uzgodnienia z BE**.
-Facilities działa obecnie na asynchronicznym symulatorze danych w `/facilities`
-oraz w Storybooku. Nie ma jeszcze podpiętych produkcyjnych żądań HTTP dla tej tabeli.
+Facilities działa obecnie na asynchronicznym symulatorze danych w `/facilities`.
+Nie ma jeszcze podpiętych produkcyjnych żądań HTTP dla tej tabeli.
 Metody HTTP, adresy endpointów i sposób przekazania kontekstu klienta pozostają
 do ustalenia. Nazwy operacji z kodu FE nie narzucają nazw endpointów BE.
 
@@ -175,8 +175,7 @@ interface FacilityChildrenResponse {
   Spójność stron przy zmianach danych wymaga osobnego ustalenia.
 
 Domyślne dane dev mają strony po 50 korzeni i po 1 dziecku. Mała strona dzieci służy
-pokazaniu kontynuacji. Duży scenariusz Storybooka ma 80 korzeni, 1000 dzieci pod jednym
-rodzicem i strony po 25 elementów. Żadna z tych wielkości nie jest jeszcze limitem BE.
+pokazaniu kontynuacji. Żadna z tych wielkości nie jest jeszcze limitem BE.
 
 ### Dodatkowe pola pierwszej odpowiedzi korzeni
 

@@ -649,12 +649,6 @@ for each rendered item. Keep route matching, active-ancestor calculation, and
 branch expansion in the resolver; compose a separate semantic expand/collapse
 button only because the installed IWA item does not provide one.
 
-## Component catalogue
-
-Run `npm run storybook` for the shared tables, controls, cells and feedback
-examples. The catalogue renders the existing exports and isolates state per
-story. See [the catalogue guide](../../docs/storybook.md).
-
 ### Shared pending rows
 
 `TableCellSkeleton` is the decorative cell placeholder shared by GenericDataTable

@@ -10,6 +10,6 @@ export async function chooseDropdownOption(
   act(() => input.focus());
   await user.keyboard('{ArrowDown}');
   // PrimeReact measures overlays with layout APIs unavailable in jsdom; its rendered
-  // option panel can retain display:none there. Browser stories verify visibility.
+  // option panel can retain display:none there.
   await user.click(await screen.findByRole('option', { name: optionName, hidden: true }));
 }
