@@ -11,7 +11,7 @@ import { ChartsTrialPage } from './ChartsTrialPage';
 
 // jsdom has no canvas: each chart shows what it was given and its filter action.
 vi.mock('@/ui/chart', () => {
-  const ChartDouble = ({ kind, categories, series, label, filter }: ChartProps) => (
+  const ChartSummary = ({ kind, categories, series, label, filter }: ChartProps) => (
     <figure aria-label={label}>
       <figcaption>
         {kind}: {categories.length} days, {series.map((item) => item.name).join(' + ')}
@@ -23,7 +23,7 @@ vi.mock('@/ui/chart', () => {
       ) : null}
     </figure>
   );
-  return { EChartsChart: ChartDouble, PrimeChart: ChartDouble };
+  return { EChartsChart: ChartSummary, PrimeChart: ChartSummary };
 });
 
 function chart(name: string, library: string) {

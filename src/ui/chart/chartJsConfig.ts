@@ -51,8 +51,9 @@ export function buildChartJsConfig(
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 300 },
-      // The chart reacts to clicks only: the values of a column show after a click on it.
-      events: ['click'],
+      // The values of a column show after a click on it, not on hover, and hide when the pointer
+      // leaves the chart.
+      events: ['click', 'mouseout'],
       interaction: { mode: 'index', intersect: false },
       layout: { padding: { top: hasFilter ? 32 : 8, right: 8 } },
       plugins: {
@@ -106,7 +107,7 @@ export function hitsFilterIcon(chartWidth: number, x: number, y: number): boolea
 export function filterIconPlugin(
   read: () => { onOpen: (() => void) | undefined; color: string },
 ): Plugin<'bar' | 'line'> {
-  // The chart listens to clicks only, so the pointer over the icon follows the canvas itself.
+  // The chart ignores pointer moves, so a listener on the canvas sets the pointer over the icon.
   const pointers = new WeakMap<object, (event: MouseEvent) => void>();
   return {
     id: 'filterIcon',

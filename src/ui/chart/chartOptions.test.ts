@@ -144,8 +144,8 @@ describe('buildChartJsConfig', () => {
     expect(config('barLine').options.scales?.y?.stacked).toBe(true);
   });
 
-  it('shows the tooltip after a click only', () => {
-    expect(config('bar').options.events).toEqual(['click']);
+  it('shows the tooltip after a click and hides it when the pointer leaves', () => {
+    expect(config('bar').options.events).toEqual(['click', 'mouseout']);
   });
 
   it('leaves room above the plot for the filter icon', () => {
