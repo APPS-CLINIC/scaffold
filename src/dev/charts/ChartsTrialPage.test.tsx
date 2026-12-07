@@ -11,11 +11,22 @@ import { ChartsTrialPage } from './ChartsTrialPage';
 
 // jsdom has no canvas: each chart shows what it was given and its filter action.
 vi.mock('@/ui/chart', () => {
-  const ChartSummary = ({ kind, categories, series, label, filter }: ChartProps) => (
+  const ChartSummary = ({
+    kind,
+    categories,
+    series,
+    label,
+    unit,
+    columnTitles,
+    filter,
+  }: ChartProps) => (
     <figure aria-label={label}>
       <figcaption>
         {kind}: {categories.length} days, {series.map((item) => item.name).join(' + ')}
       </figcaption>
+      <p>
+        {unit}: {categories[0]?.replace('\n', ' / ')} ({columnTitles?.[0]})
+      </p>
       {filter ? (
         <button type="button" onClick={filter.onOpen}>
           {filter.label}
@@ -83,6 +94,19 @@ describe('ChartsTrialPage', () => {
     ).toHaveLength(12);
   });
 
+  it('labels the days under the columns and above their values, in amounts of the contract', () => {
+    renderWithProviders(<ChartsTrialPage />);
+    const first = chart(i18n.t('charts.trial.tile', { number: 1 }), 'Apache ECharts');
+    const lastDay = new Date();
+    lastDay.setDate(lastDay.getDate() - 1);
+    const day = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() - 30);
+    const month = new Intl.DateTimeFormat(i18n.language, { month: 'long' }).format(day);
+    const label = `${String(day.getDate()).padStart(2, '0')} ${month.charAt(0).toUpperCase()}${month.slice(1, 3)} / ${day.getFullYear()}`;
+    expect(first).toHaveTextContent(
+      `PLN: ${label} (${new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(day)})`,
+    );
+  });
+
   it('narrows one chart through its filter dialog and leaves the others as they were', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ChartsTrialPage />);
@@ -95,20 +119,14 @@ describe('ChartsTrialPage', () => {
     await user.click(
       within(dialog).getByRole('radio', { name: i18n.t('charts.trial.range.last', { count: 7 }) }),
     );
-    await user.click(
-      within(dialog).getByRole('switch', { name: i18n.t('charts.trial.series.available') }),
-    );
+    expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: i18n.t('charts.trial.apply') }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(second()).toHaveTextContent(
-      `stackedBar: 7 days, ${i18n.t('charts.trial.series.used')} + ${i18n.t('charts.trial.series.exceeded')}`,
+      `stackedBar: 7 days, ${i18n.t('charts.trial.series.used')} + ${i18n.t('charts.trial.series.available')} + ${i18n.t('charts.trial.series.exceeded')}`,
     );
-    expect(
-      screen.getByText(
-        `${i18n.t('charts.trial.range.last', { count: 7 })}, ${i18n.t('charts.trial.hiddenSeries', { count: 1 })}`,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('charts.trial.range.last', { count: 7 }))).toBeInTheDocument();
     expect(chart(i18n.t('charts.trial.tile', { number: 1 }), 'Apache ECharts')).toHaveTextContent(
       'stackedBar: 31 days',
     );

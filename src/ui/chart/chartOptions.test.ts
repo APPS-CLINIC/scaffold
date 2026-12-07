@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Chart } from 'chart.js';
 import {
   buildChartJsConfig,
+  chartClicksPlugin,
   filterIconBox,
-  filterIconPlugin,
   hitsFilterIcon,
 } from './chartJsConfig';
-import { seriesLayout } from './chartModel';
+import type { ChartClicks } from './chartJsConfig';
+import { columnTop, seriesLayout } from './chartModel';
 import type { ChartKind, ChartPalette, ChartSeries } from './chartModel';
 import { buildEChartsOption } from './echartsOption';
 
@@ -26,14 +27,24 @@ const categories = ['1 Dec', '2 Dec', '3 Dec'];
 const formatValue = (value: number) => `${value} PLN`;
 
 interface EChartsSeries {
+  id: string;
   type: string;
+  color: string;
   stack?: string;
   showSymbol?: boolean;
 }
 
-function echartsSeries(kind: ChartKind) {
-  const option = buildEChartsOption({ kind, categories, series, formatValue }, palette, vi.fn());
+function echartsSeries(kind: ChartKind, drawn: readonly ChartSeries[] = series) {
+  const option = buildEChartsOption(
+    { kind, categories, series: drawn, formatValue },
+    palette,
+    vi.fn(),
+  );
   return option.series as EChartsSeries[];
+}
+
+function hide(...ids: string[]): ChartSeries[] {
+  return series.map((item) => ({ ...item, hidden: ids.includes(item.id) }));
 }
 
 describe('seriesLayout', () => {
@@ -47,6 +58,22 @@ describe('seriesLayout', () => {
       { type: 'bar', stacked: true },
       { type: 'line', stacked: false },
     ]);
+  });
+});
+
+describe('columnTop', () => {
+  it('is the top of the stack or the highest point that is drawn', () => {
+    expect(columnTop('stackedBar', series, 0)).toBe(1 + 4 + 7);
+    expect(columnTop('barLine', series, 0)).toBe(7);
+    expect(columnTop('barLine', series, 2)).toBe(3 + 6);
+    expect(columnTop('bar', series, 1)).toBe(7);
+  });
+
+  it('counts a hidden bar under the visible ones and leaves out what is hidden', () => {
+    expect(columnTop('stackedBar', hide('used'), 0)).toBe(1 + 4 + 7);
+    expect(columnTop('stackedBar', hide('granted'), 0)).toBe(1 + 4);
+    expect(columnTop('barLine', hide('granted'), 0)).toBe(1 + 4);
+    expect(columnTop('line', hide('used', 'available', 'granted'), 0)).toBeNull();
   });
 });
 
@@ -69,18 +96,25 @@ describe('buildEChartsOption', () => {
     ]);
   });
 
-  it('formats the value axis and the tooltip with the given function', () => {
+  it('formats the value axis and leaves the values of a column and the legend to the page', () => {
     const option = buildEChartsOption(
       { kind: 'bar', categories, series, formatValue },
       palette,
       vi.fn(),
     );
     const yAxis = option.yAxis as { axisLabel: { formatter: (value: number) => string } };
-    const tooltip = option.tooltip as { valueFormatter: (value: unknown) => string };
     expect(yAxis.axisLabel.formatter(5)).toBe('5 PLN');
-    expect(tooltip.valueFormatter(6)).toBe('6 PLN');
-    expect(option.tooltip).toMatchObject({ trigger: 'axis', triggerOn: 'click' });
     expect(option.xAxis).toMatchObject({ type: 'category', data: categories });
+    expect(option.tooltip).toBeUndefined();
+    expect(option.legend).toBeUndefined();
+  });
+
+  it('keeps a hidden bar in the stack unpainted and leaves out a hidden line', () => {
+    const drawn = echartsSeries('barLine', hide('used', 'granted'));
+    expect(drawn.map((item) => [item.id, item.color])).toEqual([
+      ['used', 'transparent'],
+      ['available', '#222222'],
+    ]);
   });
 
   it('hides line points once the columns get dense', () => {
@@ -144,8 +178,39 @@ describe('buildChartJsConfig', () => {
     expect(config('barLine').options.scales?.y?.stacked).toBe(true);
   });
 
-  it('shows the tooltip after a click and hides it when the pointer leaves', () => {
-    expect(config('bar').options.events).toEqual(['click', 'mouseout']);
+  it('reacts to clicks only and leaves the values of a column and the legend to the page', () => {
+    const { options } = config('bar');
+    expect(options.events).toEqual(['click']);
+    expect(options.plugins?.tooltip?.enabled).toBe(false);
+    expect(options.plugins?.legend?.display).toBe(false);
+  });
+
+  it('keeps a hidden bar in the stack unpainted and hides a hidden line', () => {
+    const { data } = buildChartJsConfig(
+      {
+        kind: 'barLine',
+        categories,
+        series: hide('used', 'granted'),
+        formatValue,
+        hasFilter: false,
+      },
+      palette,
+    );
+    expect(
+      data.datasets.map((dataset) => [dataset.label, dataset.backgroundColor, dataset.hidden]),
+    ).toEqual([
+      ['Used', 'transparent', undefined],
+      ['Available', '#222222', undefined],
+      ['Granted', 'transparent', true],
+    ]);
+  });
+
+  it('breaks a column label into lines', () => {
+    const ticks = config('bar').options.scales?.x?.ticks as {
+      callback: (this: { getLabelForValue: (value: number) => string }, value: number) => unknown;
+    };
+    const scale = { getLabelForValue: () => '01 Dec\n2026' };
+    expect(ticks.callback.call(scale, 0)).toEqual(['01 Dec', '2026']);
   });
 
   it('leaves room above the plot for the filter icon', () => {
@@ -154,23 +219,42 @@ describe('buildChartJsConfig', () => {
   });
 });
 
-describe('filterIconPlugin', () => {
-  // jsdom lays nothing out, so canvas coordinates equal client coordinates.
+describe('chartClicksPlugin', () => {
+  const area = { left: 40, right: 340, top: 30, bottom: 230, width: 300 };
+  // jsdom lays nothing out, so canvas coordinates equal client coordinates. Three columns of
+  // 100 pixels each, and 20 pixels for every unit of value.
   function chartOfWidth(width: number) {
-    return { width, canvas: document.createElement('canvas') } as unknown as Chart<'bar' | 'line'>;
+    return {
+      width,
+      canvas: document.createElement('canvas'),
+      chartArea: area,
+      data: { labels: categories },
+      scales: {
+        x: {
+          getValueForPixel: (x: number) => (x - area.left - 50) / 100,
+          getPixelForValue: (index: number) => area.left + 50 + index * 100,
+        },
+        y: { getPixelForValue: (value: number) => area.bottom - value * 20 },
+      },
+    } as unknown as Chart<'bar' | 'line'>;
   }
-  function click(
-    plugin: ReturnType<typeof filterIconPlugin>,
+  function clicks(overrides: Partial<ChartClicks> = {}): ChartClicks {
+    return {
+      onOpen: vi.fn(),
+      color: '#000000',
+      topOf: (index) => (index === 2 ? null : index + 5),
+      onColumn: vi.fn(),
+      ...overrides,
+    };
+  }
+  function send(
+    plugin: ReturnType<typeof chartClicksPlugin>,
     chart: Chart<'bar' | 'line'>,
     x: number,
     y: number,
+    type = 'click',
   ) {
-    const args = {
-      event: { type: 'click', x, y },
-      replay: false,
-      cancelable: false,
-      inChartArea: false,
-    };
+    const args = { event: { type, x, y }, replay: false, cancelable: false, inChartArea: false };
     (plugin.afterEvent as (...args: unknown[]) => void)(chart, args, {});
   }
   function moveTo(chart: Chart<'bar' | 'line'>, x: number, y: number) {
@@ -178,20 +262,21 @@ describe('filterIconPlugin', () => {
   }
 
   it('opens the filters on a click on the icon only and points at it', () => {
-    const onOpen = vi.fn();
-    const plugin = filterIconPlugin(() => ({ onOpen, color: '#000000' }));
+    const current = clicks();
+    const plugin = chartClicksPlugin(() => current);
     const chart = chartOfWidth(400);
     const box = filterIconBox(400);
     (plugin.afterInit as (...args: unknown[]) => void)(chart, {}, {});
 
-    click(plugin, chart, box.x - 1, box.y + 1);
-    expect(onOpen).not.toHaveBeenCalled();
+    send(plugin, chart, box.x - 1, box.y + 1);
+    expect(current.onOpen).not.toHaveBeenCalled();
     moveTo(chart, box.x + 2, box.y + 2);
     expect(chart.canvas.style.cursor).toBe('pointer');
     moveTo(chart, box.x - 2, box.y + 2);
     expect(chart.canvas.style.cursor).toBe('');
-    click(plugin, chart, box.x + 2, box.y + 2);
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    send(plugin, chart, box.x + 2, box.y + 2);
+    expect(current.onOpen).toHaveBeenCalledTimes(1);
+    expect(current.onColumn).not.toHaveBeenCalled();
     expect(hitsFilterIcon(400, box.x + box.size, box.y + box.size)).toBe(true);
 
     (plugin.beforeDestroy as (...args: unknown[]) => void)(chart, {}, {});
@@ -199,12 +284,42 @@ describe('filterIconPlugin', () => {
     expect(chart.canvas.style.cursor).toBe('');
   });
 
-  it('ignores the pointer while the chart has no filter', () => {
-    const plugin = filterIconPlugin(() => ({ onOpen: undefined, color: '#000000' }));
+  it('ignores the pointer over the icon while the chart has no filter', () => {
+    const plugin = chartClicksPlugin(() => clicks({ onOpen: undefined }));
     const chart = chartOfWidth(400);
     const box = filterIconBox(400);
     (plugin.afterInit as (...args: unknown[]) => void)(chart, {}, {});
     moveTo(chart, box.x + 2, box.y + 2);
     expect(chart.canvas.style.cursor).toBe('');
+  });
+
+  it('reports the clicked column anywhere in its height, with its place on the canvas', () => {
+    const current = clicks();
+    const plugin = chartClicksPlugin(() => current);
+    const chart = chartOfWidth(400);
+
+    send(plugin, chart, 180, area.top + 1);
+    expect(current.onColumn).toHaveBeenLastCalledWith({
+      index: 1,
+      x: 190,
+      width: 100,
+      top: area.bottom - 6 * 20,
+      bottom: area.bottom,
+    });
+    send(plugin, chart, area.left + 1, area.bottom - 1);
+    expect(current.onColumn).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0 }));
+    expect(current.onColumn).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores clicks outside the plot, on an empty column and other events', () => {
+    const current = clicks();
+    const plugin = chartClicksPlugin(() => current);
+    const chart = chartOfWidth(400);
+
+    send(plugin, chart, area.left - 1, 100);
+    send(plugin, chart, 180, area.bottom + 5);
+    send(plugin, chart, 300, 100);
+    send(plugin, chart, 180, 100, 'mousemove');
+    expect(current.onColumn).not.toHaveBeenCalled();
   });
 });

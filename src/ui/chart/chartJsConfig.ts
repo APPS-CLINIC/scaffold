@@ -1,6 +1,6 @@
 import type { ChartData, ChartOptions, Plugin } from 'chart.js';
 import { FILTER_ICON_PATH, MAX_COLUMNS_WITH_POINTS, seriesLayout } from './chartModel';
-import type { ChartPalette, ChartProps } from './chartModel';
+import type { ChartPalette, ChartProps, ColumnHit } from './chartModel';
 
 export type ChartJsConfigInput = Pick<
   ChartProps,
@@ -29,12 +29,16 @@ export function buildChartJsConfig(
       labels: [...categories],
       datasets: series.map((item, index) => {
         const layout = seriesLayout(kind, index, series.length);
+        // A hidden bar stays in the stack, unpainted, so the bars above it keep their place.
+        const color = item.hidden ? 'transparent' : item.color;
         return {
           type: layout.type,
           label: item.name,
           data: [...item.values],
-          backgroundColor: item.color,
-          borderColor: item.color,
+          backgroundColor: color,
+          borderColor: color,
+          hoverBackgroundColor: color,
+          ...(item.hidden && layout.type === 'line' ? { hidden: true } : {}),
           ...(layout.type === 'bar'
             ? { maxBarThickness: 32, order: 1 }
             : {
@@ -51,27 +55,27 @@ export function buildChartJsConfig(
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 300 },
-      // The values of a column show after a click on it, not on hover, and hide when the pointer
-      // leaves the chart.
-      events: ['click', 'mouseout'],
-      interaction: { mode: 'index', intersect: false },
+      // Only a click does something: on the filter icon or on a column.
+      events: ['click'],
       layout: { padding: { top: hasFilter ? 32 : 8, right: 8 } },
       plugins: {
-        legend: {
-          position: 'bottom',
-          labels: { color: palette.muted, font, boxWidth: 12, boxHeight: 12 },
-        },
-        tooltip: {
-          callbacks: {
-            label: (context) =>
-              `${context.dataset.label ?? ''}: ${formatValue(context.parsed.y ?? 0)}`,
-          },
-        },
+        // The series checkboxes and the values of a column are drawn around the plot, in the page.
+        legend: { display: false },
+        tooltip: { enabled: false },
       },
       scales: {
         x: {
           stacked,
-          ticks: { color: palette.muted, font },
+          ticks: {
+            color: palette.muted,
+            font,
+            maxRotation: 0,
+            autoSkipPadding: 12,
+            // A label may hold a line break, such as the year under the day.
+            callback(value) {
+              return this.getLabelForValue(Number(value)).split('\n');
+            },
+          },
           grid: { display: false },
           border: { color: palette.axisLine },
         },
@@ -100,17 +104,25 @@ export function hitsFilterIcon(chartWidth: number, x: number, y: number): boolea
   return x >= box.x && x <= box.x + box.size && y >= box.y && y <= box.y + box.size;
 }
 
+export interface ChartClicks {
+  /** Draws the filter icon and opens the filters on a click on it. */
+  onOpen: (() => void) | undefined;
+  /** The icon's colour. */
+  color: string;
+  /** The highest drawn value of a column, or null when nothing is drawn there. */
+  topOf: (index: number) => number | null;
+  onColumn: (hit: ColumnHit) => void;
+}
+
 /**
- * Chart.js has no toolbox, so a plugin draws the icon on the canvas and reacts to a click on it.
- * `read` is called on every draw and event, so the plugin itself never changes.
+ * Chart.js has no toolbox, so a plugin draws the filter icon on the canvas and reports clicks on
+ * it and on the columns. `read` is called on every draw and event, so the plugin never changes.
  */
-export function filterIconPlugin(
-  read: () => { onOpen: (() => void) | undefined; color: string },
-): Plugin<'bar' | 'line'> {
+export function chartClicksPlugin(read: () => ChartClicks): Plugin<'bar' | 'line'> {
   // The chart ignores pointer moves, so a listener on the canvas sets the pointer over the icon.
   const pointers = new WeakMap<object, (event: MouseEvent) => void>();
   return {
-    id: 'filterIcon',
+    id: 'chartClicks',
     afterInit(chart) {
       const canvas = chart.canvas;
       const move = (event: MouseEvent) => {
@@ -140,9 +152,30 @@ export function filterIconPlugin(
       ctx.restore();
     },
     afterEvent(chart, { event }) {
-      const { onOpen } = read();
-      if (!onOpen || event.x === null || event.y === null) return;
-      if (event.type === 'click' && hitsFilterIcon(chart.width, event.x, event.y)) onOpen();
+      const { x, y } = event;
+      if (event.type !== 'click' || x === null || y === null) return;
+      const { onOpen, topOf, onColumn } = read();
+      if (onOpen && hitsFilterIcon(chart.width, x, y)) {
+        onOpen();
+        return;
+      }
+      const { chartArea: area, scales } = chart;
+      const count = chart.data.labels?.length ?? 0;
+      const xScale = scales.x;
+      const yScale = scales.y;
+      if (!xScale || !yScale || count === 0) return;
+      if (x < area.left || x > area.right || y < area.top || y > area.bottom) return;
+      // The whole column answers, not only its bars: a thin or empty bar is hard to hit.
+      const index = Math.min(count - 1, Math.max(0, Math.round(xScale.getValueForPixel(x) ?? 0)));
+      const top = topOf(index);
+      if (top === null) return;
+      onColumn({
+        index,
+        x: xScale.getPixelForValue(index),
+        width: area.width / count,
+        top: yScale.getPixelForValue(top),
+        bottom: yScale.getPixelForValue(0),
+      });
     },
   };
 }

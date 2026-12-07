@@ -1,13 +1,24 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as EChartsCore from 'echarts/core';
+import i18n from '@/i18n';
 import type { ChartProps, ChartSeries } from './chartModel';
 
-const echarts = vi.hoisted(() => ({
-  setOption: vi.fn(),
-  resize: vi.fn(),
-  dispose: vi.fn(),
-}));
+// Three columns 100 pixels wide from x = 0, and 10 pixels for every unit of value up from y = 200.
+const echarts = vi.hoisted(() => {
+  const zr: Record<string, (event: { offsetX: number; offsetY: number }) => void> = {};
+  return {
+    zr,
+    setOption: vi.fn(),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+    getZr: () => ({ on: (name: string, handler: (typeof zr)[string]) => (zr[name] = handler) }),
+    containPixel: (_: string, [x, y]: number[]) => x! >= 0 && x! < 300 && y! >= 0 && y! <= 200,
+    convertFromPixel: (_: object, [x]: number[]) => [(x! - 50) / 100, 0],
+    convertToPixel: (_: object, [index, value]: number[]) => [50 + index! * 100, 200 - value! * 10],
+  };
+});
 const prime = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
 
 vi.mock('echarts/core', async (importOriginal) => ({
@@ -26,13 +37,16 @@ vi.mock('primereact/chart', () => ({
 const { EChartsChart } = await import('./EChartsChart');
 const { PrimeChart } = await import('./PrimeChart');
 
-const series: ChartSeries[] = [{ id: 'used', name: 'Used', values: [1, 2], color: '#111111' }];
-const categories = ['1 Dec', '2 Dec'];
+const series: ChartSeries[] = [
+  { id: 'used', name: 'Used', values: [1, 2, 3], color: '#111111' },
+  { id: 'available', name: 'Available', values: [4, 5, 6], color: '#222222' },
+];
+const categories = ['1 Dec', '2 Dec', '3 Dec'];
 const formatValue = (value: number) => String(value);
 
 function props(overrides: Partial<ChartProps> = {}): ChartProps {
   return {
-    kind: 'bar',
+    kind: 'stackedBar',
     categories,
     series,
     label: 'Chart 1',
@@ -40,6 +54,15 @@ function props(overrides: Partial<ChartProps> = {}): ChartProps {
     formatValue,
     ...overrides,
   };
+}
+
+function clickAt(x: number, y: number) {
+  act(() => echarts.zr.click!({ offsetX: x, offsetY: y }));
+}
+
+function lastSeriesColors() {
+  const option = echarts.setOption.mock.lastCall?.[0] as { series: { color: string }[] };
+  return option.series.map((item) => item.color);
 }
 
 beforeEach(() => {
@@ -52,7 +75,10 @@ describe('EChartsChart', () => {
     expect(screen.getByRole('img', { name: 'Chart 1' })).toHaveStyle({ height: '240px' });
     expect(echarts.setOption).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        series: [expect.objectContaining({ id: 'used', type: 'bar', data: [1, 2] })],
+        series: [
+          expect.objectContaining({ id: 'used', type: 'bar', data: [1, 2, 3] }),
+          expect.objectContaining({ id: 'available', type: 'bar', data: [4, 5, 6] }),
+        ],
       }),
       { notMerge: true },
     );
@@ -83,9 +109,86 @@ describe('EChartsChart', () => {
   });
 });
 
+describe('ChartFrame', () => {
+  const details = { unit: 'PLN', columnTitles: ['01.12.2026', '02.12.2026', '03.12.2026'] };
+
+  it('chooses the series with its checkboxes and keeps a hidden bar in the stack', async () => {
+    const user = userEvent.setup();
+    render(<EChartsChart {...props()} />);
+    const boxes = within(
+      screen.getByRole('group', { name: i18n.t('common.chart.showOnChart') }),
+    ).getAllByRole('checkbox');
+    expect(boxes.map((box) => box.closest('label')?.textContent)).toEqual(['Used', 'Available']);
+    expect(boxes.every((box) => (box as HTMLInputElement).checked)).toBe(true);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Used' }));
+    expect(screen.getByRole('checkbox', { name: 'Used' })).not.toBeChecked();
+    expect(lastSeriesColors()).toEqual(['transparent', '#222222']);
+    await user.click(screen.getByRole('checkbox', { name: 'Used' }));
+    expect(lastSeriesColors()).toEqual(['#111111', '#222222']);
+  });
+
+  it('shows the values of a clicked column above it until its close button or Escape', async () => {
+    const user = userEvent.setup();
+    render(<EChartsChart {...props({ ...details, formatAmount: (value) => value.toFixed(2) })} />);
+    expect(screen.getByText('PLN')).toBeInTheDocument();
+
+    clickAt(160, 190);
+    const card = screen.getByRole('dialog', { name: '02.12.2026' });
+    const rows = within(card)
+      .getAllByRole('definition')
+      .map((value) => value.closest('div')?.textContent);
+    expect(rows).toEqual(['Used2.00 PLN', 'Available5.00 PLN']);
+    expect(within(card).getByText('2.00')).toHaveClass('font-bold');
+
+    // One card at a time: another column takes its place.
+    clickAt(260, 10);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: '03.12.2026' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: i18n.t('common.chart.closeDetails') }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    clickAt(60, 190);
+    screen.getByRole('button', { name: i18n.t('common.chart.closeDetails') }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('lists only the ticked series and closes when the drawing changes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<EChartsChart {...props(details)} />);
+    await user.click(screen.getByRole('checkbox', { name: 'Available' }));
+    clickAt(60, 190);
+    const card = screen.getByRole('dialog', { name: '01.12.2026' });
+    expect(
+      within(card)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Used']);
+
+    rerender(<EChartsChart {...props({ ...details, kind: 'bar' })} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Nothing ticked: the plot keeps its axes and a click shows nothing.
+    await user.click(screen.getByRole('checkbox', { name: 'Used' }));
+    clickAt(60, 190);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows nothing on a click without column titles or outside the plot', () => {
+    const { rerender } = render(<EChartsChart {...props()} />);
+    clickAt(60, 190);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    rerender(<EChartsChart {...props(details)} />);
+    clickAt(60, 250);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('PrimeChart', () => {
   it('hands Chart.js settings, the accessible name and the height to the PrimeReact chart', () => {
-    render(<PrimeChart {...props({ kind: 'stackedBar' })} />);
+    render(<PrimeChart {...props()} />);
     expect(screen.getByRole('img', { name: 'Chart 1' })).toBeInTheDocument();
     const last = prime.props.at(-1)!;
     expect(last.type).toBe('bar');
@@ -93,8 +196,11 @@ describe('PrimeChart', () => {
       height: '240px',
     });
     expect(last.data).toMatchObject({
-      labels: ['1 Dec', '2 Dec'],
-      datasets: [expect.objectContaining({ label: 'Used', data: [1, 2], stack: 'total' })],
+      labels: categories,
+      datasets: [
+        expect.objectContaining({ label: 'Used', data: [1, 2, 3], stack: 'total' }),
+        expect.objectContaining({ label: 'Available', data: [4, 5, 6], stack: 'total' }),
+      ],
     });
   });
 

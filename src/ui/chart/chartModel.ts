@@ -7,6 +7,8 @@ export interface ChartSeries {
   values: readonly number[];
   /** A CSS colour value; a canvas cannot read CSS variables. */
   color: string;
+  /** Not drawn. A hidden bar still holds up the bars stacked on it. */
+  hidden?: boolean;
 }
 
 export interface ChartFilterAction {
@@ -23,14 +25,42 @@ export interface ChartProps {
   series: readonly ChartSeries[];
   /** The chart's accessible name. */
   label: string;
-  /** In pixels; the width follows the container. */
+  /** Of the plot, in pixels; the width follows the container. */
   height: number;
-  /** Value axis and tooltip numbers. Keep it stable: a new function redraws the chart. */
+  /** Value axis numbers. Keep it stable: a new function redraws the chart. */
   formatValue: (value: number) => string;
+  /** The unit of every value, such as a currency code: above the value axis and after amounts. */
+  unit?: string;
+  /** One heading per column, such as its date. With it, a click on a column shows its values. */
+  columnTitles?: readonly string[];
+  /** The amounts a click on a column shows; `formatValue` by default. */
+  formatAmount?: (value: number) => string;
   /** Draws a filter icon in the chart's top right corner; a click on it calls `onOpen`. */
   filter?: ChartFilterAction;
   className?: string;
 }
+
+/** A clicked column, in CSS pixels from the plot's top left corner. */
+export interface ColumnHit {
+  index: number;
+  /** The middle of the column. */
+  x: number;
+  /** The space one column takes. */
+  width: number;
+  /** The highest drawn value of the column. */
+  top: number;
+  /** The value axis' zero. */
+  bottom: number;
+}
+
+/** What a library draws: the plot alone, inside the shared frame. */
+export type PlotProps = Pick<
+  ChartProps,
+  'kind' | 'categories' | 'series' | 'label' | 'height' | 'formatValue' | 'filter'
+> & {
+  /** Called on a click on a column with something drawn in it. Read when called. */
+  onColumn: (hit: ColumnHit) => void;
+};
 
 export interface ChartPalette {
   text: string;
@@ -50,6 +80,28 @@ export function seriesLayout(kind: ChartKind, index: number, count: number): Ser
   if (kind === 'line') return { type: 'line', stacked: false };
   if (kind === 'barLine' && index === count - 1) return { type: 'line', stacked: false };
   return { type: 'bar', stacked: kind !== 'bar' };
+}
+
+/**
+ * The highest value drawn in a column: the top of its visible bars or its highest visible point.
+ * Null when nothing is drawn there.
+ */
+export function columnTop(
+  kind: ChartKind,
+  series: readonly ChartSeries[],
+  index: number,
+): number | null {
+  let stack = 0;
+  let top: number | null = null;
+  series.forEach((item, position) => {
+    const layout = seriesLayout(kind, position, series.length);
+    const value = item.values[index] ?? 0;
+    if (layout.type === 'bar' && layout.stacked) stack += value;
+    if (item.hidden) return;
+    const height = layout.type === 'bar' && layout.stacked ? stack : value;
+    top = Math.max(top ?? 0, height);
+  });
+  return top;
 }
 
 /** Points are drawn on a line only while they stay apart. */

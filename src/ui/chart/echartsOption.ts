@@ -20,14 +20,8 @@ export function buildEChartsOption(
   return {
     animationDuration: 300,
     textStyle: { fontFamily: palette.fontFamily, color: palette.text },
-    grid: { left: 8, right: 16, top: filterLabel ? 40 : 16, bottom: 48 },
-    legend: { bottom: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 12, textStyle: text },
-    // The values of a column show after a click on it, not on hover.
-    tooltip: {
-      trigger: 'axis',
-      triggerOn: 'click',
-      valueFormatter: (value: unknown) => formatValue(Number(value)),
-    },
+    // The series checkboxes and the values of a column are drawn around the plot, in the page.
+    grid: { left: 8, right: 16, top: filterLabel ? 40 : 16, bottom: 8 },
     toolbox: filterLabel
       ? {
           right: 8,
@@ -49,7 +43,8 @@ export function buildEChartsOption(
     xAxis: {
       type: 'category',
       data: [...categories],
-      axisLabel: text,
+      // A label may hold a line break, such as the year under the day.
+      axisLabel: { ...text, lineHeight: 16 },
       axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
     },
@@ -58,23 +53,28 @@ export function buildEChartsOption(
       axisLabel: { ...text, formatter: (value: number) => formatValue(value) },
       splitLine: { lineStyle: { color: palette.gridLine } },
     },
-    series: series.map((item, index) => {
+    series: series.flatMap((item, index) => {
       const layout = seriesLayout(kind, index, series.length);
-      return {
-        id: item.id,
-        name: item.name,
-        type: layout.type,
-        data: [...item.values],
-        color: item.color,
-        ...(layout.stacked ? { stack: 'total' } : {}),
-        ...(layout.type === 'bar'
-          ? { barMaxWidth: 32 }
-          : {
-              showSymbol: categories.length <= MAX_COLUMNS_WITH_POINTS,
-              lineStyle: { width: 2 },
-              z: 3,
-            }),
-      };
+      // A hidden bar stays in the stack, unpainted, so the bars above it keep their place.
+      if (item.hidden && layout.type === 'line') return [];
+      return [
+        {
+          id: item.id,
+          name: item.name,
+          type: layout.type,
+          data: [...item.values],
+          color: item.hidden ? 'transparent' : item.color,
+          ...(layout.stacked ? { stack: 'total' } : {}),
+          ...(layout.type === 'bar'
+            ? { barMaxWidth: 32, emphasis: { disabled: true } }
+            : {
+                showSymbol: categories.length <= MAX_COLUMNS_WITH_POINTS,
+                lineStyle: { width: 2 },
+                emphasis: { disabled: true },
+                z: 3,
+              }),
+        },
+      ];
     }),
   };
 }

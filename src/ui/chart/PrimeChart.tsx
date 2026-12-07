@@ -1,14 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Chart } from 'primereact/chart';
-import { cx } from '../cx';
-import { readChartPalette } from './chartModel';
-import type { ChartProps } from './chartModel';
-import { buildChartJsConfig, filterIconPlugin } from './chartJsConfig';
+import { ChartFrame } from './ChartFrame';
+import { columnTop, readChartPalette } from './chartModel';
+import type { ChartProps, PlotProps } from './chartModel';
+import { buildChartJsConfig, chartClicksPlugin } from './chartJsConfig';
+import type { ChartClicks } from './chartJsConfig';
 
 const FILL = { height: '100%', position: 'relative' } as const;
 
-/** A chart drawn with the PrimeReact `Chart` component, which loads Chart.js on first use. */
-export function PrimeChart({
+function PrimePlot({
   kind,
   categories,
   series,
@@ -16,15 +16,21 @@ export function PrimeChart({
   height,
   formatValue,
   filter,
-  className,
-}: ChartProps) {
+  onColumn,
+}: PlotProps) {
   const palette = useMemo(() => readChartPalette(), []);
-  const latest = useRef({ onOpen: filter?.onOpen, color: palette.muted });
+  const clicks = (): ChartClicks => ({
+    onOpen: filter?.onOpen,
+    color: palette.muted,
+    topOf: (index) => columnTop(kind, series, index),
+    onColumn,
+  });
+  const latest = useRef(clicks());
   useLayoutEffect(() => {
-    latest.current = { onOpen: filter?.onOpen, color: palette.muted };
+    latest.current = clicks();
   });
   // The component redraws only when its data, options or type change, so the plugin stays put.
-  const plugins = useMemo(() => [filterIconPlugin(() => latest.current)], []);
+  const plugins = useMemo(() => [chartClicksPlugin(() => latest.current)], []);
   const hasFilter = filter != null;
   const config = useMemo(
     () => buildChartJsConfig({ kind, categories, series, formatValue, hasFilter }, palette),
@@ -34,7 +40,7 @@ export function PrimeChart({
   // The component ignores new styles until its data change, so the height sits on a wrapper
   // and Chart.js follows the wrapper's size.
   return (
-    <div style={{ height }} className={cx('w-full', className)}>
+    <div style={{ height }} className="w-full">
       <Chart
         type={config.type}
         data={config.data}
@@ -46,4 +52,9 @@ export function PrimeChart({
       />
     </div>
   );
+}
+
+/** A chart drawn with the PrimeReact `Chart` component, which loads Chart.js on first use. */
+export function PrimeChart(props: ChartProps) {
+  return <ChartFrame {...props} plot={PrimePlot} />;
 }

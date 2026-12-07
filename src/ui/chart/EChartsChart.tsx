@@ -2,45 +2,40 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { init, use as registerChartParts } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
-import {
-  GridComponent,
-  LegendComponent,
-  ToolboxComponent,
-  TooltipComponent,
-} from 'echarts/components';
+import { GridComponent, ToolboxComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { cx } from '../cx';
-import { readChartPalette } from './chartModel';
-import type { ChartProps } from './chartModel';
+import { ChartFrame } from './ChartFrame';
+import { columnTop, readChartPalette } from './chartModel';
+import type { ChartProps, ColumnHit, PlotProps } from './chartModel';
 import { buildEChartsOption } from './echartsOption';
 
 // Only the parts these charts draw, so the rest of ECharts stays out of the bundle.
-registerChartParts([
-  BarChart,
-  LineChart,
-  GridComponent,
-  LegendComponent,
-  ToolboxComponent,
-  TooltipComponent,
-  CanvasRenderer,
-]);
+registerChartParts([BarChart, LineChart, GridComponent, ToolboxComponent, CanvasRenderer]);
 
-/** A chart drawn with Apache ECharts. */
-export function EChartsChart({
-  kind,
-  categories,
-  series,
-  label,
-  height,
-  formatValue,
-  filter,
-  className,
-}: ChartProps) {
+/** The clicked column, or null outside the plot or where nothing is drawn. */
+function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): ColumnHit | null {
+  const count = plot.categories.length;
+  if (count === 0 || !chart.containPixel('grid', [x, y])) return null;
+  const [value] = chart.convertFromPixel({ gridIndex: 0 }, [x, y]) as number[];
+  if (value === undefined || !Number.isFinite(value)) return null;
+  const index = Math.min(count - 1, Math.max(0, Math.round(value)));
+  const top = columnTop(plot.kind, plot.series, index);
+  if (top === null) return null;
+  const pixel = (column: number, amount: number) =>
+    chart.convertToPixel({ gridIndex: 0 }, [column, amount]) as number[];
+  const [middle = x, high = y] = pixel(index, top);
+  const [, bottom = y] = pixel(index, 0);
+  const width = count > 1 ? Math.abs((pixel(1, 0)[0] ?? 0) - (pixel(0, 0)[0] ?? 0)) : 40;
+  return { index, x: middle, width, top: high, bottom };
+}
+
+function EChartsPlot(props: PlotProps) {
+  const { kind, categories, series, label, height, formatValue, filter } = props;
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
-  const onFilter = useRef(filter?.onOpen);
+  const latest = useRef(props);
   useLayoutEffect(() => {
-    onFilter.current = filter?.onOpen;
+    latest.current = props;
   });
 
   useEffect(() => {
@@ -48,6 +43,11 @@ export function EChartsChart({
     if (!element) return;
     const instance = init(element, undefined, { renderer: 'canvas' });
     chart.current = instance;
+    // The whole column answers, not only its bars: a thin or empty bar is hard to hit.
+    instance.getZr().on('click', (event) => {
+      const hit = columnAt(instance, latest.current, event.offsetX, event.offsetY);
+      if (hit) latest.current.onColumn(hit);
+    });
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => instance.resize());
     observer?.observe(element);
@@ -64,19 +64,16 @@ export function EChartsChart({
       buildEChartsOption(
         { kind, categories, series, formatValue, filterLabel },
         readChartPalette(),
-        () => onFilter.current?.(),
+        () => latest.current.filter?.onOpen(),
       ),
       { notMerge: true },
     );
   }, [kind, categories, series, formatValue, filterLabel]);
 
-  return (
-    <div
-      ref={host}
-      role="img"
-      aria-label={label}
-      style={{ height }}
-      className={cx('w-full', className)}
-    />
-  );
+  return <div ref={host} role="img" aria-label={label} style={{ height }} className="w-full" />;
+}
+
+/** A chart drawn with Apache ECharts. */
+export function EChartsChart(props: ChartProps) {
+  return <ChartFrame {...props} plot={EChartsPlot} />;
 }

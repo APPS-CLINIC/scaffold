@@ -3,6 +3,7 @@ import type { SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subDays } from 'date-fns/subDays';
+import { formatDmyDate } from '@/i18n/dateFormats';
 import {
   Button,
   Card,
@@ -12,14 +13,12 @@ import {
   DialogHeading,
   RadioGroup,
   Select,
-  Switch,
   cx,
   resolveVisibility,
 } from '@/ui';
 import { EChartsChart, PrimeChart } from '@/ui/chart';
 import type { ChartFilterAction, ChartKind, ChartSeries } from '@/ui/chart';
 import { TRIAL_SERIES, buildTrialData } from './chartsTrial.data';
-import type { TrialSeriesId } from './chartsTrial.data';
 
 const KINDS = ['bar', 'stackedBar', 'line', 'barLine'] as const satisfies readonly ChartKind[];
 const SIZES = {
@@ -37,20 +36,33 @@ const LIBRARIES = [
 ] as const;
 type Library = (typeof LIBRARIES)[number];
 type LibraryChoice = Library['id'] | 'both';
+/** The contract currency of the sample facility. */
+const CURRENCY = 'PLN';
 
 interface TileFilter {
   /** The last days shown; null shows every day. */
   days: number | null;
-  hidden: readonly TrialSeriesId[];
 }
 
-const NO_FILTER: TileFilter = { days: null, hidden: [] };
+const NO_FILTER: TileFilter = { days: null };
 
 interface Editing {
   key: string;
   title: string;
   /** Unset until the first change; the dialog then shows the chart's applied filter. */
   draft?: TileFilter;
+}
+
+/** The first three letters of the month's name, "Sty" or "Jan", not the locale's short form. */
+function monthAbbreviation(date: Date, language: string): string {
+  const month = new Intl.DateTimeFormat(language, { month: 'long' }).format(date).slice(0, 3);
+  return month.charAt(0).toLocaleUpperCase(language) + month.slice(1);
+}
+
+/** A day under its column: "01 Sty" over "2024". */
+function dayLabel(date: Date, language: string): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${day} ${monthAbbreviation(date, language)}\n${date.getFullYear()}`;
 }
 
 /** The series a chart of this kind draws: with bars and a line, the line is the granted limit. */
@@ -93,9 +105,11 @@ interface TileProps {
   kind: ChartKind;
   height: number;
   categories: readonly string[];
+  columnTitles: readonly string[];
   series: readonly ChartSeries[];
   filter: TileFilter | undefined;
   formatValue: (value: number) => string;
+  formatAmount: (value: number) => string;
   onOpenFilter: (key: string, title: string) => void;
 }
 
@@ -105,9 +119,11 @@ const Tile = memo(function Tile({
   kind,
   height,
   categories,
+  columnTitles,
   series,
   filter,
   formatValue,
+  formatAmount,
   onOpenFilter,
 }: TileProps) {
   const { t } = useTranslation();
@@ -118,28 +134,22 @@ const Tile = memo(function Tile({
     const start = filter?.days ? Math.max(categories.length - filter.days, 0) : 0;
     return {
       categories: categories.slice(start),
-      series: series
-        .filter((item) => !filter?.hidden.includes(item.id as TrialSeriesId))
-        .map((item) => ({ ...item, values: item.values.slice(start) })),
+      columnTitles: columnTitles.slice(start),
+      series: series.map((item) => ({ ...item, values: item.values.slice(start) })),
     };
-  }, [categories, series, filter]);
+  }, [categories, columnTitles, series, filter]);
   const action = useMemo<ChartFilterAction>(
     () => ({ label: t('charts.trial.filters'), onOpen: () => onOpenFilter(key, title) }),
     [t, onOpenFilter, key, title],
   );
-  const summary = [
-    filter?.days ? t('charts.trial.range.last', { count: filter.days }) : null,
-    filter?.hidden.length ? t('charts.trial.hiddenSeries', { count: filter.hidden.length }) : null,
-  ].filter(Boolean);
+  const summary = filter?.days ? t('charts.trial.range.last', { count: filter.days }) : null;
   const Chart = library.Chart;
 
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="m-0 text-base">{title}</h3>
-        {summary.length > 0 ? (
-          <span className="text-xs text-[var(--muted)]">{summary.join(', ')}</span>
-        ) : null}
+        {summary ? <span className="text-xs text-[var(--muted)]">{summary}</span> : null}
       </div>
       <Chart
         kind={kind}
@@ -148,6 +158,9 @@ const Tile = memo(function Tile({
         label={title + ', ' + library.name}
         height={height}
         formatValue={formatValue}
+        unit={CURRENCY}
+        columnTitles={shown.columnTitles}
+        formatAmount={formatAmount}
         filter={action}
       />
     </Card>
@@ -168,10 +181,14 @@ export function ChartsTrialPage() {
   const [lastDay] = useState(() => subDays(startOfDay(new Date()), 1));
 
   const data = useMemo(() => buildTrialData(lastDay, dayCount), [lastDay, dayCount]);
-  const categories = useMemo(() => {
-    const format = new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: 'short' });
-    return data.days.map((day) => format.format(day));
-  }, [data, i18n.language]);
+  const categories = useMemo(
+    () => data.days.map((day) => dayLabel(day, i18n.language)),
+    [data, i18n.language],
+  );
+  const columnTitles = useMemo(
+    () => data.days.map((day) => formatDmyDate(day, i18n.language)),
+    [data, i18n.language],
+  );
   const trialSeries = useMemo(() => seriesFor(kind, seriesCount), [kind, seriesCount]);
   const series = useMemo<ChartSeries[]>(
     () =>
@@ -183,10 +200,19 @@ export function ChartsTrialPage() {
       })),
     [trialSeries, data, t],
   );
+  // Every thousand grouped, also below ten thousand: "2 000" on the axis, "1 000,00" in details.
   const formatValue = useMemo(() => {
     const format = new Intl.NumberFormat(i18n.language, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
+      maximumFractionDigits: 0,
+      useGrouping: 'always',
+    });
+    return (value: number) => format.format(value);
+  }, [i18n.language]);
+  const formatAmount = useMemo(() => {
+    const format = new Intl.NumberFormat(i18n.language, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      useGrouping: 'always',
     });
     return (value: number) => format.format(value);
   }, [i18n.language]);
@@ -199,7 +225,7 @@ export function ChartsTrialPage() {
     const { key } = editing;
     setFilters((current) => {
       const next = { ...current };
-      if (draft.days === null && draft.hidden.length === 0) delete next[key];
+      if (draft.days === null) delete next[key];
       else next[key] = draft;
       return next;
     });
@@ -274,9 +300,11 @@ export function ChartsTrialPage() {
                 kind={kind}
                 height={SIZES[size].height}
                 categories={categories}
+                columnTitles={columnTitles}
                 series={series}
                 filter={filters[item.id + '-' + index]}
                 formatValue={formatValue}
+                formatAmount={formatAmount}
                 onOpenFilter={openFilter}
               />
             ))}
@@ -314,30 +342,6 @@ export function ChartsTrialPage() {
                 selectedOption={draft.days && draft.days < dayCount ? String(draft.days) : 'all'}
                 onChange={(value) => editDraft({ days: value === 'all' ? null : Number(value) })}
               />
-            </fieldset>
-            <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 p-0 text-sm text-[var(--muted)]">
-                {t('charts.trial.visibleSeries')}
-              </legend>
-              {trialSeries.map((item) => {
-                const visible = !draft.hidden.includes(item.id);
-                return (
-                  <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
-                    <Switch
-                      aria-label={t(item.labelKey)}
-                      checked={visible}
-                      onChange={() =>
-                        editDraft({
-                          hidden: visible
-                            ? [...draft.hidden, item.id]
-                            : draft.hidden.filter((id) => id !== item.id),
-                        })
-                      }
-                    />
-                    <span>{t(item.labelKey)}</span>
-                  </label>
-                );
-              })}
             </fieldset>
           </div>
           <div className={DIALOG_FOOTER_CLASS_NAME + ' justify-end gap-2'}>
