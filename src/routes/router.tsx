@@ -25,6 +25,15 @@ export const router = createBrowserRouter([
           return { Component: FacilitiesPreviewPage };
         },
       },
+      // Sample charts drawn by Apache ECharts and PrimeReact Chart on simulated data.
+      {
+        path: 'charts',
+        caseSensitive: true,
+        lazy: async () => {
+          const { ChartsTrialPage } = await import('@/dev/charts/ChartsTrialPage');
+          return { Component: ChartsTrialPage };
+        },
+      },
       // Navigation metadata is configured once. Each section is one nested
       // route tree: the bare section path is its index route (redirecting to
       // the default destination when the section has items), navigation items

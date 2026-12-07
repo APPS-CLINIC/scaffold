@@ -11,11 +11,16 @@ describe('application router manifest integration', () => {
       .filter((section) => section.path !== '/')
       .map((section) => section.path);
     const routedSectionPaths = applicationRoute?.children
-      ?.filter((route) => route.path !== 'facilities/:facilityId?')
+      ?.filter((route) => route.path !== 'facilities/:facilityId?' && route.path !== 'charts')
       ?.map((route) => route.path)
       .filter((path): path is string => typeof path === 'string');
 
     expect(routedSectionPaths).toEqual(configuredSectionPaths);
+  });
+
+  it('serves the chart samples at /charts', () => {
+    expect(matchRoutes(router.routes, '/charts')?.at(-1)?.route.path).toBe('charts');
+    expect(navigationManifest.sections.map((section) => section.path)).not.toContain('/charts');
   });
 
   it('serves the Facilities preview at /facilities in every build', async () => {
