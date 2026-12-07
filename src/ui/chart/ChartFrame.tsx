@@ -17,6 +17,8 @@ interface OpenColumn {
 }
 
 const CARD_GAP = 12;
+/** Between the bars and the outline around them. */
+const OUTLINE_GAP = 3;
 
 function SeriesMarker({
   kind,
@@ -159,8 +161,8 @@ export function ChartFrame({
               aria-hidden="true"
               className="pointer-events-none absolute rounded border-2 border-[var(--text)]"
               style={{
-                left: hit.x - outlineWidth(hit.width) / 2,
-                width: outlineWidth(hit.width),
+                left: hit.left - OUTLINE_GAP,
+                width: hit.right - hit.left + 2 * OUTLINE_GAP,
                 top: hit.top - 2,
                 height: Math.max(hit.bottom - hit.top + 4, 4),
               }}
@@ -208,11 +210,6 @@ export function ChartFrame({
       </div>
     </div>
   );
-}
-
-/** The outline is a little wider than a bar, and stays visible on a crowded axis. */
-function outlineWidth(columnWidth: number) {
-  return Math.min(Math.max(columnWidth * 0.7 + 4, 6), 40);
 }
 
 /**

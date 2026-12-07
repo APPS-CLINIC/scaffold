@@ -5,7 +5,13 @@ import { BarChart, LineChart } from 'echarts/charts';
 import { GridComponent, ToolboxComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { ChartFrame } from './ChartFrame';
-import { columnTop, readChartPalette } from './chartModel';
+import {
+  MAX_BAR_WIDTH,
+  POINT_COLUMN_HALF_WIDTH,
+  barsInColumn,
+  columnTop,
+  readChartPalette,
+} from './chartModel';
 import type { ChartProps, ColumnHit, PlotProps } from './chartModel';
 import { buildEChartsOption } from './echartsOption';
 
@@ -25,8 +31,12 @@ function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): Column
     chart.convertToPixel({ gridIndex: 0 }, [column, amount]) as number[];
   const [middle = x, high = y] = pixel(index, top);
   const [, bottom = y] = pixel(index, 0);
-  const width = count > 1 ? Math.abs((pixel(1, 0)[0] ?? 0) - (pixel(0, 0)[0] ?? 0)) : 40;
-  return { index, x: middle, width, top: high, bottom };
+  const column = count > 1 ? Math.abs((pixel(1, 0)[0] ?? 0) - (pixel(0, 0)[0] ?? 0)) : 0;
+  // ECharts leaves a fifth of a column between groups and 30% of a bar between bars.
+  const bars = barsInColumn(plot.kind, plot.series);
+  const bar = Math.min(MAX_BAR_WIDTH, (column * 0.8) / (bars + 0.3 * (bars - 1)));
+  const half = bars === 0 ? POINT_COLUMN_HALF_WIDTH : (bars * bar + 0.3 * bar * (bars - 1)) / 2;
+  return { index, x: middle, left: middle - half, right: middle + half, top: high, bottom };
 }
 
 function EChartsPlot(props: PlotProps) {

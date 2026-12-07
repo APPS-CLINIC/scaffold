@@ -109,11 +109,15 @@ describe('buildEChartsOption', () => {
     expect(option.legend).toBeUndefined();
   });
 
-  it('keeps a hidden bar in the stack unpainted and leaves out a hidden line', () => {
+  it('keeps a hidden bar in its stack unpainted and leaves out other hidden series', () => {
     const drawn = echartsSeries('barLine', hide('used', 'granted'));
     expect(drawn.map((item) => [item.id, item.color])).toEqual([
       ['used', 'transparent'],
       ['available', '#222222'],
+    ]);
+    expect(echartsSeries('bar', hide('used')).map((item) => item.id)).toEqual([
+      'available',
+      'granted',
     ]);
   });
 
@@ -185,21 +189,19 @@ describe('buildChartJsConfig', () => {
     expect(options.plugins?.legend?.display).toBe(false);
   });
 
-  it('keeps a hidden bar in the stack unpainted and hides a hidden line', () => {
-    const { data } = buildChartJsConfig(
-      {
-        kind: 'barLine',
-        categories,
-        series: hide('used', 'granted'),
-        formatValue,
-        hasFilter: false,
-      },
-      palette,
-    );
-    expect(
-      data.datasets.map((dataset) => [dataset.label, dataset.backgroundColor, dataset.hidden]),
-    ).toEqual([
+  it('keeps a hidden bar in its stack unpainted and hides other hidden series', () => {
+    const datasets = (kind: ChartKind) =>
+      buildChartJsConfig(
+        { kind, categories, series: hide('used', 'granted'), formatValue, hasFilter: false },
+        palette,
+      ).data.datasets.map((dataset) => [dataset.label, dataset.backgroundColor, dataset.hidden]);
+    expect(datasets('barLine')).toEqual([
       ['Used', 'transparent', undefined],
+      ['Available', '#222222', undefined],
+      ['Granted', 'transparent', true],
+    ]);
+    expect(datasets('bar')).toEqual([
+      ['Used', 'transparent', true],
       ['Available', '#222222', undefined],
       ['Granted', 'transparent', true],
     ]);
@@ -222,13 +224,30 @@ describe('buildChartJsConfig', () => {
 describe('chartClicksPlugin', () => {
   const area = { left: 40, right: 340, top: 30, bottom: 230, width: 300 };
   // jsdom lays nothing out, so canvas coordinates equal client coordinates. Three columns of
-  // 100 pixels each, and 20 pixels for every unit of value.
-  function chartOfWidth(width: number) {
+  // 100 pixels each, and 20 pixels for every unit of value. Each column has two bars 30 pixels
+  // wide side by side, a hidden bar, an unpainted bar and a line.
+  const datasets = [
+    { type: 'bar', backgroundColor: '#111111', offset: -20, visible: true },
+    { type: 'bar', backgroundColor: '#222222', offset: 20, visible: true },
+    { type: 'bar', backgroundColor: '#333333', offset: 60, visible: false },
+    { type: 'bar', backgroundColor: 'transparent', offset: -60, visible: true },
+    { type: 'line', backgroundColor: '#444444', offset: 0, visible: true },
+  ];
+  function chartOfWidth(width: number, drawn = datasets) {
     return {
       width,
       canvas: document.createElement('canvas'),
       chartArea: area,
-      data: { labels: categories },
+      data: { labels: categories, datasets: drawn },
+      isDatasetVisible: (position: number) => drawn[position]!.visible,
+      getDatasetMeta: (position: number) => ({
+        data: categories.map((_, index) => ({
+          getProps: () => ({
+            x: area.left + 50 + index * 100 + drawn[position]!.offset,
+            width: 30,
+          }),
+        })),
+      }),
       scales: {
         x: {
           getValueForPixel: (x: number) => (x - area.left - 50) / 100,
@@ -302,13 +321,23 @@ describe('chartClicksPlugin', () => {
     expect(current.onColumn).toHaveBeenLastCalledWith({
       index: 1,
       x: 190,
-      width: 100,
+      left: 190 - 20 - 15,
+      right: 190 + 20 + 15,
       top: area.bottom - 6 * 20,
       bottom: area.bottom,
     });
     send(plugin, chart, area.left + 1, area.bottom - 1);
     expect(current.onColumn).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0 }));
     expect(current.onColumn).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives a column of points only a slim place', () => {
+    const current = clicks();
+    const plugin = chartClicksPlugin(() => current);
+    send(plugin, chartOfWidth(400, datasets.slice(2)), 180, 100);
+    expect(current.onColumn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ x: 190, left: 186, right: 194 }),
+    );
   });
 
   it('ignores clicks outside the plot, on an empty column and other events', () => {

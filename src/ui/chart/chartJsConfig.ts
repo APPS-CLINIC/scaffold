@@ -1,6 +1,15 @@
 import type { ChartData, ChartOptions, Plugin } from 'chart.js';
-import { FILTER_ICON_PATH, MAX_COLUMNS_WITH_POINTS, seriesLayout } from './chartModel';
+import {
+  FILTER_ICON_PATH,
+  MAX_BAR_WIDTH,
+  POINT_COLUMN_HALF_WIDTH,
+  MAX_COLUMNS_WITH_POINTS,
+  seriesLayout,
+} from './chartModel';
 import type { ChartPalette, ChartProps, ColumnHit } from './chartModel';
+
+/** The colour of a hidden bar that still holds up the bars stacked on it. */
+const HIDDEN_COLOR = 'transparent';
 
 export type ChartJsConfigInput = Pick<
   ChartProps,
@@ -29,8 +38,9 @@ export function buildChartJsConfig(
       labels: [...categories],
       datasets: series.map((item, index) => {
         const layout = seriesLayout(kind, index, series.length);
-        // A hidden bar stays in the stack, unpainted, so the bars above it keep their place.
-        const color = item.hidden ? 'transparent' : item.color;
+        // A hidden bar stays in its stack, unpainted, so the bars above it keep their place.
+        // Anything else hidden is left out, and the bars beside it take its room.
+        const color = item.hidden ? HIDDEN_COLOR : item.color;
         return {
           type: layout.type,
           label: item.name,
@@ -38,9 +48,9 @@ export function buildChartJsConfig(
           backgroundColor: color,
           borderColor: color,
           hoverBackgroundColor: color,
-          ...(item.hidden && layout.type === 'line' ? { hidden: true } : {}),
+          ...(item.hidden && !layout.stacked ? { hidden: true } : {}),
           ...(layout.type === 'bar'
-            ? { maxBarThickness: 32, order: 1 }
+            ? { maxBarThickness: MAX_BAR_WIDTH, order: 1 }
             : {
                 borderWidth: 2,
                 pointRadius: categories.length <= MAX_COLUMNS_WITH_POINTS ? 3 : 0,
@@ -169,10 +179,24 @@ export function chartClicksPlugin(read: () => ChartClicks): Plugin<'bar' | 'line
       const index = Math.min(count - 1, Math.max(0, Math.round(xScale.getValueForPixel(x) ?? 0)));
       const top = topOf(index);
       if (top === null) return;
+      const middle = xScale.getPixelForValue(index);
+      // Where the column's painted bars are laid out.
+      const edges = chart.data.datasets.flatMap((dataset, position) => {
+        const element = chart.getDatasetMeta(position).data[index];
+        const painted =
+          chart.isDatasetVisible(position) && dataset.backgroundColor !== HIDDEN_COLOR;
+        if (dataset.type !== 'bar' || !painted || !element) return [];
+        const { x: center, width } = element.getProps(['x', 'width'], true) as {
+          x: number;
+          width: number;
+        };
+        return [center - width / 2, center + width / 2];
+      });
       onColumn({
         index,
-        x: xScale.getPixelForValue(index),
-        width: area.width / count,
+        x: middle,
+        left: edges.length ? Math.min(...edges) : middle - POINT_COLUMN_HALF_WIDTH,
+        right: edges.length ? Math.max(...edges) : middle + POINT_COLUMN_HALF_WIDTH,
         top: yScale.getPixelForValue(top),
         bottom: yScale.getPixelForValue(0),
       });

@@ -1,5 +1,10 @@
 import type { EChartsCoreOption } from 'echarts/core';
-import { FILTER_ICON_PATH, MAX_COLUMNS_WITH_POINTS, seriesLayout } from './chartModel';
+import {
+  FILTER_ICON_PATH,
+  MAX_BAR_WIDTH,
+  MAX_COLUMNS_WITH_POINTS,
+  seriesLayout,
+} from './chartModel';
 import type { ChartPalette, ChartProps } from './chartModel';
 
 export type EChartsOptionInput = Pick<
@@ -55,8 +60,9 @@ export function buildEChartsOption(
     },
     series: series.flatMap((item, index) => {
       const layout = seriesLayout(kind, index, series.length);
-      // A hidden bar stays in the stack, unpainted, so the bars above it keep their place.
-      if (item.hidden && layout.type === 'line') return [];
+      // A hidden bar stays in its stack, unpainted, so the bars above it keep their place.
+      // Anything else hidden is left out, and the bars beside it take its room.
+      if (item.hidden && !layout.stacked) return [];
       return [
         {
           id: item.id,
@@ -66,7 +72,7 @@ export function buildEChartsOption(
           color: item.hidden ? 'transparent' : item.color,
           ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
-            ? { barMaxWidth: 32, emphasis: { disabled: true } }
+            ? { barMaxWidth: MAX_BAR_WIDTH, emphasis: { disabled: true } }
             : {
                 showSymbol: categories.length <= MAX_COLUMNS_WITH_POINTS,
                 lineStyle: { width: 2 },

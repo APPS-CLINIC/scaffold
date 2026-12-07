@@ -7,7 +7,7 @@ export interface ChartSeries {
   values: readonly number[];
   /** A CSS colour value; a canvas cannot read CSS variables. */
   color: string;
-  /** Not drawn. A hidden bar still holds up the bars stacked on it. */
+  /** Not drawn. A hidden bar in a stack still holds up the bars above it. */
   hidden?: boolean;
 }
 
@@ -45,8 +45,9 @@ export interface ColumnHit {
   index: number;
   /** The middle of the column. */
   x: number;
-  /** The space one column takes. */
-  width: number;
+  /** Where the column's bars start and end; close around `x` when it has points only. */
+  left: number;
+  right: number;
   /** The highest drawn value of the column. */
   top: number;
   /** The value axis' zero. */
@@ -103,6 +104,20 @@ export function columnTop(
   });
   return top;
 }
+
+/** In pixels; a column of few days keeps slim bars. */
+export const MAX_BAR_WIDTH = 32;
+
+/** Bars side by side in a column: one for a stack, one for each visible bar otherwise. */
+export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): number {
+  const bars = series
+    .map((item, index) => ({ item, layout: seriesLayout(kind, index, series.length) }))
+    .filter(({ item, layout }) => !item.hidden && layout.type === 'bar');
+  return bars.some(({ layout }) => layout.stacked) ? 1 : bars.length;
+}
+
+/** Half the width of a column of points only. */
+export const POINT_COLUMN_HALF_WIDTH = 4;
 
 /** Points are drawn on a line only while they stay apart. */
 export const MAX_COLUMNS_WITH_POINTS = 31;

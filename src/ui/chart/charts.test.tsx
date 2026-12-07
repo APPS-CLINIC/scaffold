@@ -140,6 +140,9 @@ describe('ChartFrame', () => {
       .map((value) => value.closest('div')?.textContent);
     expect(rows).toEqual(['Used2.00 PLN', 'Available5.00 PLN']);
     expect(within(card).getByText('2.00')).toHaveClass('font-bold');
+    // The outline hugs the one stack, 32 pixels wide, from its top down to zero.
+    const outline = card.parentElement!.parentElement!.querySelector('.border-2');
+    expect(outline).toHaveStyle({ left: '131px', width: '38px', top: '128px', height: '74px' });
 
     // One card at a time: another column takes its place.
     clickAt(260, 10);
