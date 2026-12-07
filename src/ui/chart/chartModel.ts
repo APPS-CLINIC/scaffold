@@ -1,0 +1,73 @@
+/** Bars side by side, one stack of bars, lines, or stacked bars with the last series as a line. */
+export type ChartKind = 'bar' | 'stackedBar' | 'line' | 'barLine';
+
+export interface ChartSeries {
+  id: string;
+  name: string;
+  values: readonly number[];
+  /** A CSS colour value; a canvas cannot read CSS variables. */
+  color: string;
+}
+
+export interface ChartFilterAction {
+  /** The icon's tooltip and accessible name. */
+  label: string;
+  onOpen: () => void;
+}
+
+/** The same props for every chart library, so a screen does not depend on one of them. */
+export interface ChartProps {
+  kind: ChartKind;
+  /** One label per column, in order. */
+  categories: readonly string[];
+  series: readonly ChartSeries[];
+  /** The chart's accessible name. */
+  label: string;
+  /** In pixels; the width follows the container. */
+  height: number;
+  /** Value axis and tooltip numbers. Keep it stable: a new function redraws the chart. */
+  formatValue: (value: number) => string;
+  /** Draws a filter icon in the chart's top right corner; a click on it calls `onOpen`. */
+  filter?: ChartFilterAction;
+  className?: string;
+}
+
+export interface ChartPalette {
+  text: string;
+  muted: string;
+  gridLine: string;
+  axisLine: string;
+  fontFamily: string;
+}
+
+export interface SeriesLayout {
+  type: 'bar' | 'line';
+  stacked: boolean;
+}
+
+/** How one series is drawn in a chart of the given kind. */
+export function seriesLayout(kind: ChartKind, index: number, count: number): SeriesLayout {
+  if (kind === 'line') return { type: 'line', stacked: false };
+  if (kind === 'barLine' && index === count - 1) return { type: 'line', stacked: false };
+  return { type: 'bar', stacked: kind !== 'bar' };
+}
+
+/** Points are drawn on a line only while they stay apart. */
+export const MAX_COLUMNS_WITH_POINTS = 31;
+
+/** A funnel in a 24 × 24 box, the same in both libraries. */
+export const FILTER_ICON_PATH = 'M3 4h18l-7 8.5V19l-4 2v-8.5z';
+
+/** Text, grid and axis colours come from the CSS variables, and the font from the page. */
+export function readChartPalette(element: Element = document.body): ChartPalette {
+  const style = getComputedStyle(element);
+  const value = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  return {
+    text: value('--text', '#333333'),
+    muted: value('--muted', '#687280'),
+    gridLine: value('--border-subtle', '#eef1f4'),
+    axisLine: value('--border', '#e1e5ea'),
+    // A canvas does not inherit CSS fonts.
+    fontFamily: style.fontFamily || 'sans-serif',
+  };
+}
