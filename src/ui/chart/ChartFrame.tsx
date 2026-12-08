@@ -2,8 +2,15 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { ComponentType, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../cx';
-import { seriesLayout } from './chartModel';
-import type { ChartKind, ChartProps, ChartSeries, ColumnHit, PlotProps } from './chartModel';
+import { firstInView, seriesLayout } from './chartModel';
+import type {
+  ChartKind,
+  ChartProps,
+  ChartSeries,
+  ColumnHit,
+  ColumnView,
+  PlotProps,
+} from './chartModel';
 
 export interface ChartFrameProps extends ChartProps {
   /** Draws the plot with one library. */
@@ -48,6 +55,8 @@ function SeriesMarker({
 /**
  * What every chart has around its plot, whatever library draws it: the series checkboxes, the
  * unit, and the values of a clicked column in a card above it, closed with its button or Escape.
+ * It also keeps the columns in view while the plot scrolls: a window from the first column on,
+ * until the plot shows all of them.
  */
 export function ChartFrame({
   plot: Plot,
@@ -68,14 +77,24 @@ export function ChartFrame({
   const area = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [open, setOpen] = useState<OpenColumn | null>(null);
+  // New columns are shown from the first one, a window at a time.
+  const [shown, setShown] = useState({ categories, first: 0, showAll: false });
+  const view = useMemo<ColumnView>(
+    () =>
+      shown.categories === categories
+        ? { first: firstInView(categories.length, shown.first), showAll: shown.showAll }
+        : { first: 0, showAll: false },
+    [shown, categories],
+  );
 
   const drawn = useMemo(
     () => series.map((item) => ({ ...item, hidden: hidden.has(item.id) })),
     [series, hidden],
   );
+  // Scrolling moves the columns, so the details close as they do for a new drawing.
   const drawing = useMemo(
-    () => ({ kind, categories, drawn, height }),
-    [kind, categories, drawn, height],
+    () => ({ kind, categories, drawn, height, view }),
+    [kind, categories, drawn, height, view],
   );
   const latestDrawing = useRef(drawing);
   useLayoutEffect(() => {
@@ -89,6 +108,16 @@ export function ChartFrame({
     [hasDetails],
   );
   const close = useCallback(() => setOpen(null), []);
+  const onView = useCallback((next: ColumnView) => {
+    const columns = latestDrawing.current.categories;
+    setShown((current) =>
+      current.categories === columns &&
+      current.first === next.first &&
+      current.showAll === next.showAll
+        ? current
+        : { categories: columns, ...next },
+    );
+  }, []);
   const hit = open?.drawing === drawing ? open.hit : null;
 
   // A new width moves the columns, so the details close.
@@ -154,6 +183,8 @@ export function ChartFrame({
           formatValue={formatValue}
           filter={filter}
           onColumn={onColumn}
+          view={view}
+          onView={onView}
         />
         {hit && rows.length > 0 ? (
           <>

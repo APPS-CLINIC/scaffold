@@ -54,6 +54,12 @@ export interface ColumnHit {
   bottom: number;
 }
 
+/** The columns in view above `MAX_VISIBLE_COLUMNS`: a window from `first`, or all of them. */
+export interface ColumnView {
+  first: number;
+  showAll: boolean;
+}
+
 /** What a library draws: the plot alone, inside the shared frame. */
 export type PlotProps = Pick<
   ChartProps,
@@ -61,6 +67,10 @@ export type PlotProps = Pick<
 > & {
   /** Called on a click on a column with something drawn in it. Read when called. */
   onColumn: (hit: ColumnHit) => void;
+  /** The columns in view when there are more than `MAX_VISIBLE_COLUMNS`. */
+  view: ColumnView;
+  /** Called after the plot is scrolled or shows all its columns or a window again. Read when called. */
+  onView: (view: ColumnView) => void;
 };
 
 export interface ChartPalette {
@@ -118,6 +128,22 @@ export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): n
 
 /** Half the width of a column of points only. */
 export const POINT_COLUMN_HALF_WIDTH = 4;
+
+/** Above this many columns a plot that can scroll shows this many at a time. */
+export const MAX_VISIBLE_COLUMNS = 60;
+
+/** Room under the plot for the scroll bar, in pixels. */
+export const SCROLL_BAR_SPACE = 16;
+
+/** Whether a plot of this many columns has more than one window of them. */
+export function scrolls(count: number): boolean {
+  return count > MAX_VISIBLE_COLUMNS;
+}
+
+/** The first column in view, kept so that a full window of columns stays in view. */
+export function firstInView(count: number, first: number): number {
+  return Math.min(Math.max(0, Math.round(first)), Math.max(0, count - MAX_VISIBLE_COLUMNS));
+}
 
 /** Points are drawn on a line only while they stay apart. */
 export const MAX_COLUMNS_WITH_POINTS = 31;

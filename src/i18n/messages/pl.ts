@@ -113,6 +113,8 @@ export const pl = {
   'common.dueDateFilter.overdue': 'Zaległe',
   'common.chart.showOnChart': 'Pokaż na wykresie',
   'common.chart.closeDetails': 'Zamknij szczegóły',
+  'common.chart.showAll': 'Pokaż wszystkie',
+  'common.chart.scroll': 'Przewijaj',
   'common.dueDateFilter.selected': 'Wybrane filtry: {{labels}}',
   'common.yes': 'Tak',
   'common.no': 'Nie',

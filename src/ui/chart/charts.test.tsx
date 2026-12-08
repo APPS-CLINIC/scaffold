@@ -8,12 +8,19 @@ import type { ChartProps, ChartSeries } from './chartModel';
 // Three columns 100 pixels wide from x = 0, and 10 pixels for every unit of value up from y = 200.
 const echarts = vi.hoisted(() => {
   const zr: Record<string, (event: { offsetX: number; offsetY: number }) => void> = {};
+  const events: Record<string, () => void> = {};
   return {
     zr,
+    events,
+    zoom: [] as { startValue: number }[],
     setOption: vi.fn(),
     resize: vi.fn(),
     dispose: vi.fn(),
     getZr: () => ({ on: (name: string, handler: (typeof zr)[string]) => (zr[name] = handler) }),
+    on: (name: string, handler: () => void) => (events[name] = handler),
+    getOption(): { dataZoom: { startValue: number }[] } {
+      return { dataZoom: this.zoom };
+    },
     containPixel: (_: string, [x, y]: number[]) => x! >= 0 && x! < 300 && y! >= 0 && y! <= 200,
     convertFromPixel: (_: object, [x]: number[]) => [(x! - 50) / 100, 0],
     convertToPixel: (_: object, [index, value]: number[]) => [50 + index! * 100, 200 - value! * 10],
@@ -58,6 +65,17 @@ function props(overrides: Partial<ChartProps> = {}): ChartProps {
 
 function clickAt(x: number, y: number) {
   act(() => echarts.zr.click!({ offsetX: x, offsetY: y }));
+}
+
+/** As when the scroll bar is dragged: ECharts moves its window and tells about it. */
+function scrollTo(first: number) {
+  echarts.zoom = [{ startValue: first }];
+  act(() => echarts.events.datazoom!());
+}
+
+function lastZoom() {
+  const option = echarts.setOption.mock.lastCall?.[0] as { dataZoom: object[] };
+  return option.dataZoom[0];
 }
 
 function lastSeriesColors() {
@@ -177,6 +195,52 @@ describe('ChartFrame', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Used' }));
     clickAt(60, 190);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows sixty columns at a time, or all of them, and keeps the window until new columns come', async () => {
+    const user = userEvent.setup();
+    const days = Array.from({ length: 90 }, (_, index) => `Day ${index}`);
+    const long = series.map((item) => ({ ...item, values: days.map((_, index) => index % 5) }));
+    const { rerender } = render(
+      <EChartsChart {...props({ categories: days, series: long, columnTitles: days })} />,
+    );
+    // The scroll bar sits under the plot, which keeps its height.
+    expect(screen.getByRole('img', { name: 'Chart 1' })).toHaveStyle({ height: '256px' });
+    expect(lastZoom()).toMatchObject({ startValue: 0, endValue: 59 });
+
+    clickAt(60, 190);
+    expect(screen.getByRole('dialog', { name: 'Day 0' })).toBeInTheDocument();
+    // Scrolling moves the columns, so the details close.
+    scrollTo(20);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // A redraw for another series keeps the columns in view.
+    await user.click(screen.getByRole('checkbox', { name: 'Used' }));
+    expect(lastZoom()).toMatchObject({ startValue: 20, endValue: 79 });
+
+    // The toolbox switches to all the columns and back to the same window.
+    const toggle = () => {
+      const option = echarts.setOption.mock.lastCall?.[0] as {
+        toolbox: { feature: { myView: { title: string; onclick: () => void } } };
+      };
+      expect(option.toolbox.feature.myView.title).toBe(
+        i18n.t(lastZoom() ? 'common.chart.showAll' : 'common.chart.scroll'),
+      );
+      act(() => option.toolbox.feature.myView.onclick());
+    };
+    clickAt(60, 190);
+    toggle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(lastZoom()).toBeUndefined();
+    expect(screen.getByRole('img', { name: 'Chart 1' })).toHaveStyle({ height: '240px' });
+    toggle();
+    expect(lastZoom()).toMatchObject({ startValue: 20, endValue: 79 });
+
+    // New columns start from the first one, a window at a time.
+    toggle();
+    const fewer = days.slice(0, 80);
+    rerender(<EChartsChart {...props({ categories: fewer, series: long, columnTitles: fewer })} />);
+    expect(lastZoom()).toMatchObject({ startValue: 0, endValue: 59 });
   });
 
   it('shows nothing on a click without column titles or outside the plot', () => {

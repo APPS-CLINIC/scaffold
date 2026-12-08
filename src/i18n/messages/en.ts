@@ -111,6 +111,8 @@ export const en: Record<MessageKey, string> = {
   'common.dueDateFilter.overdue': 'Overdue',
   'common.chart.showOnChart': 'Show on chart',
   'common.chart.closeDetails': 'Close details',
+  'common.chart.showAll': 'Show all',
+  'common.chart.scroll': 'Scroll',
   'common.dueDateFilter.selected': 'Selected filters: {{labels}}',
   'common.yes': 'Yes',
   'common.no': 'No',

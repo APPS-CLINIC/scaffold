@@ -1,22 +1,32 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { init, use as registerChartParts } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
-import { GridComponent, ToolboxComponent } from 'echarts/components';
+import { DataZoomSliderComponent, GridComponent, ToolboxComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { ChartFrame } from './ChartFrame';
 import {
   MAX_BAR_WIDTH,
   POINT_COLUMN_HALF_WIDTH,
+  SCROLL_BAR_SPACE,
   barsInColumn,
   columnTop,
   readChartPalette,
+  scrolls,
 } from './chartModel';
 import type { ChartProps, ColumnHit, PlotProps } from './chartModel';
 import { buildEChartsOption } from './echartsOption';
 
 // Only the parts these charts draw, so the rest of ECharts stays out of the bundle.
-registerChartParts([BarChart, LineChart, GridComponent, ToolboxComponent, CanvasRenderer]);
+registerChartParts([
+  BarChart,
+  LineChart,
+  GridComponent,
+  ToolboxComponent,
+  DataZoomSliderComponent,
+  CanvasRenderer,
+]);
 
 /** The clicked column, or null outside the plot or where nothing is drawn. */
 function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): ColumnHit | null {
@@ -40,7 +50,8 @@ function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): Column
 }
 
 function EChartsPlot(props: PlotProps) {
-  const { kind, categories, series, label, height, formatValue, filter } = props;
+  const { kind, categories, series, label, height, formatValue, filter, view } = props;
+  const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
   const latest = useRef(props);
@@ -58,6 +69,12 @@ function EChartsPlot(props: PlotProps) {
       const hit = columnAt(instance, latest.current, event.offsetX, event.offsetY);
       if (hit) latest.current.onColumn(hit);
     });
+    instance.on('datazoom', () => {
+      const [zoom] = (instance.getOption().dataZoom ?? []) as { startValue?: number }[];
+      if (zoom?.startValue !== undefined) {
+        latest.current.onView({ first: zoom.startValue, showAll: false });
+      }
+    });
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => instance.resize());
     observer?.observe(element);
@@ -69,18 +86,43 @@ function EChartsPlot(props: PlotProps) {
   }, []);
 
   const filterLabel = filter?.label;
+  const showAll = view.showAll;
+  const viewLabel = t(showAll ? 'common.chart.scroll' : 'common.chart.showAll');
+  // The window moves inside ECharts, so a scroll does not redraw; a redraw keeps the window.
   useEffect(() => {
     chart.current?.setOption(
       buildEChartsOption(
-        { kind, categories, series, formatValue, filterLabel },
+        {
+          kind,
+          categories,
+          series,
+          formatValue,
+          filterLabel,
+          first: latest.current.view.first,
+          showAll,
+          viewLabel,
+        },
         readChartPalette(),
         () => latest.current.filter?.onOpen(),
+        () => {
+          const current = latest.current.view;
+          latest.current.onView({ ...current, showAll: !current.showAll });
+        },
       ),
       { notMerge: true },
     );
-  }, [kind, categories, series, formatValue, filterLabel]);
+  }, [kind, categories, series, formatValue, filterLabel, showAll, viewLabel]);
 
-  return <div ref={host} role="img" aria-label={label} style={{ height }} className="w-full" />;
+  const plotHeight = height + (scrolls(categories.length) && !showAll ? SCROLL_BAR_SPACE : 0);
+  return (
+    <div
+      ref={host}
+      role="img"
+      aria-label={label}
+      style={{ height: plotHeight }}
+      className="w-full"
+    />
+  );
 }
 
 /** A chart drawn with Apache ECharts. */

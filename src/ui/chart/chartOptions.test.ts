@@ -158,6 +158,60 @@ describe('buildEChartsOption', () => {
     );
     expect(plain.toolbox).toEqual({ show: false });
   });
+
+  it('shows sixty columns at a time from the first one in view, with a scroll bar under them', () => {
+    const days = (count: number) => Array.from({ length: count }, (_, index) => String(index));
+    const option = (count: number, first?: number) =>
+      buildEChartsOption(
+        { kind: 'stackedBar', categories: days(count), series, formatValue, first },
+        palette,
+        vi.fn(),
+      );
+    expect(option(60).dataZoom).toEqual([]);
+    expect(option(60).grid).toMatchObject({ bottom: 8, outerBounds: { bottom: 0 } });
+
+    expect(option(90).dataZoom).toEqual([
+      expect.objectContaining({ type: 'slider', startValue: 0, endValue: 59, zoomLock: true }),
+    ]);
+    expect(option(90).grid).toMatchObject({ bottom: 24, outerBounds: { bottom: 16 } });
+    expect(option(90, 12).dataZoom).toEqual([
+      expect.objectContaining({ startValue: 12, endValue: 71 }),
+    ]);
+    // A full window stays in view.
+    expect(option(90, 50).dataZoom).toEqual([
+      expect.objectContaining({ startValue: 30, endValue: 89 }),
+    ]);
+  });
+
+  it('offers a tool to show all the columns or a window of them when they do not fit', () => {
+    const onToggleView = vi.fn();
+    const option = (count: number, showAll = false) =>
+      buildEChartsOption(
+        {
+          kind: 'bar',
+          categories: Array.from({ length: count }, (_, index) => String(index)),
+          series,
+          formatValue,
+          showAll,
+          viewLabel: 'Show all',
+        },
+        palette,
+        vi.fn(),
+        onToggleView,
+      );
+    expect(option(60).toolbox).toEqual({ show: false });
+
+    const tool = (count: number, showAll = false) =>
+      (option(count, showAll).toolbox as { feature: { myView: { title: string; icon: string } } })
+        .feature.myView;
+    expect(tool(61).title).toBe('Show all');
+    expect(tool(61, true).icon).not.toBe(tool(61).icon);
+    (tool(61) as unknown as { onclick: () => void }).onclick();
+    expect(onToggleView).toHaveBeenCalledTimes(1);
+
+    expect(option(90, true).dataZoom).toEqual([]);
+    expect(option(90, true).grid).toMatchObject({ top: 40, bottom: 8 });
+  });
 });
 
 describe('buildChartJsConfig', () => {

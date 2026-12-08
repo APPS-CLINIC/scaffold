@@ -8,6 +8,7 @@ import type { ChartClicks } from './chartJsConfig';
 
 const FILL = { height: '100%', position: 'relative' } as const;
 
+/** Chart.js has no scroll bar, so this plot draws every column, however many there are. */
 function PrimePlot({
   kind,
   categories,
