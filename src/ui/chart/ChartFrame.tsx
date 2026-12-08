@@ -37,7 +37,7 @@ function SeriesMarker({
   index: number;
 }) {
   const color = series[index]?.color;
-  return seriesLayout(kind, index, series.length).type === 'line' ? (
+  return seriesLayout(kind, index).type === 'line' ? (
     <span
       aria-hidden="true"
       className="inline-block h-0.5 w-3 shrink-0"

@@ -134,17 +134,17 @@ export function buildEChartsOption(
       splitLine: { lineStyle: { color: palette.gridLine } },
     },
     series: series.flatMap((item, index) => {
-      const layout = seriesLayout(kind, index, series.length);
-      // A hidden bar stays in its stack, unpainted, so the bars above it keep their place.
-      // Anything else hidden is left out, and the bars beside it take its room.
-      if (item.hidden && !layout.stacked) return [];
+      const layout = seriesLayout(kind, index);
+      // A hidden series is left out: the bars above it in a stack drop down, and the bars
+      // beside it take its room.
+      if (item.hidden) return [];
       return [
         {
           id: item.id,
           name: item.name,
           type: layout.type,
           data: [...item.values],
-          color: item.hidden ? 'transparent' : item.color,
+          color: item.color,
           ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
             ? { barMaxWidth: MAX_BAR_WIDTH, emphasis: { disabled: true } }

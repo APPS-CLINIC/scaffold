@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { SetStateAction } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FACILITY_LOAD_STATE, FacilitiesView, allFacilityNodes } from '@/features/facilities';
 import type { FacilityIndicator, FacilityRow, FacilitySnapshot } from '@/features/facilities';
@@ -12,7 +12,7 @@ import {
   DialogHeading,
   resolveVisibility,
 } from '@/ui';
-import { FACILITIES_PREVIEW_PATH } from './facilitiesPreview.path';
+import { FACILITIES_PREVIEW_PATH, facilityChartPath } from './facilitiesPreview.path';
 import { getFacilityPreviewDetail } from './facilitiesPreview.service';
 import { useFacilitiesPreview } from './useFacilitiesPreview';
 
@@ -162,6 +162,15 @@ export function FacilitiesPreviewPage() {
                 <dd className="m-0">{shown.contractCurrency}</dd>
                 <dt>{t('facilities.filter.level')}</dt>
                 <dd className="m-0">{selected?.businessLevel}</dd>
+                <dt>{t('facilities.chart.title')}</dt>
+                <dd className="m-0">
+                  <Link
+                    to={facilityChartPath(shown.id) + search}
+                    className="font-medium text-[var(--accent)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+                  >
+                    {t('facilities.chart.open')}
+                  </Link>
+                </dd>
               </dl>
             ) : null}
           </div>

@@ -1,12 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Chart } from 'chart.js';
-import {
-  buildChartJsConfig,
-  chartClicksPlugin,
-  filterIconBox,
-  hitsFilterIcon,
-} from './chartJsConfig';
-import type { ChartClicks } from './chartJsConfig';
 import { columnTop, seriesLayout } from './chartModel';
 import type { ChartKind, ChartPalette, ChartSeries } from './chartModel';
 import { buildEChartsOption } from './echartsOption';
@@ -19,9 +11,9 @@ const palette: ChartPalette = {
   fontFamily: 'Arial',
 };
 const series: ChartSeries[] = [
+  { id: 'granted', name: 'Granted', values: [7, 7, 7], color: '#333333' },
   { id: 'used', name: 'Used', values: [1, 2, 3], color: '#111111' },
   { id: 'available', name: 'Available', values: [4, 5, 6], color: '#222222' },
-  { id: 'granted', name: 'Granted', values: [7, 7, 7], color: '#333333' },
 ];
 const categories = ['1 Dec', '2 Dec', '3 Dec'];
 const formatValue = (value: number) => `${value} PLN`;
@@ -48,15 +40,15 @@ function hide(...ids: string[]): ChartSeries[] {
 }
 
 describe('seriesLayout', () => {
-  it('draws bars side by side, stacked, as lines, or stacked under a closing line', () => {
-    const layouts = (kind: ChartKind) => [0, 1, 2].map((index) => seriesLayout(kind, index, 3));
+  it('draws bars side by side, stacked, as lines, or stacked under the first series as a line', () => {
+    const layouts = (kind: ChartKind) => [0, 1, 2].map((index) => seriesLayout(kind, index));
     expect(layouts('bar')).toEqual(Array(3).fill({ type: 'bar', stacked: false }));
     expect(layouts('stackedBar')).toEqual(Array(3).fill({ type: 'bar', stacked: true }));
     expect(layouts('line')).toEqual(Array(3).fill({ type: 'line', stacked: false }));
     expect(layouts('barLine')).toEqual([
-      { type: 'bar', stacked: true },
-      { type: 'bar', stacked: true },
       { type: 'line', stacked: false },
+      { type: 'bar', stacked: true },
+      { type: 'bar', stacked: true },
     ]);
   });
 });
@@ -69,9 +61,9 @@ describe('columnTop', () => {
     expect(columnTop('bar', series, 1)).toBe(7);
   });
 
-  it('counts a hidden bar under the visible ones and leaves out what is hidden', () => {
-    expect(columnTop('stackedBar', hide('used'), 0)).toBe(1 + 4 + 7);
-    expect(columnTop('stackedBar', hide('granted'), 0)).toBe(1 + 4);
+  it('leaves out what is hidden, so the bars above a hidden bar drop', () => {
+    expect(columnTop('stackedBar', hide('used'), 0)).toBe(7 + 4);
+    expect(columnTop('stackedBar', hide('available'), 0)).toBe(7 + 1);
     expect(columnTop('barLine', hide('granted'), 0)).toBe(1 + 4);
     expect(columnTop('line', hide('used', 'available', 'granted'), 0)).toBeNull();
   });
@@ -90,9 +82,9 @@ describe('buildEChartsOption', () => {
       'total',
     ]);
     expect(echartsSeries('barLine').map((item) => [item.type, item.stack])).toEqual([
-      ['bar', 'total'],
-      ['bar', 'total'],
       ['line', undefined],
+      ['bar', 'total'],
+      ['bar', 'total'],
     ]);
   });
 
@@ -109,15 +101,14 @@ describe('buildEChartsOption', () => {
     expect(option.legend).toBeUndefined();
   });
 
-  it('keeps a hidden bar in its stack unpainted and leaves out other hidden series', () => {
+  it('leaves out hidden series, so the bars above a hidden bar drop', () => {
     const drawn = echartsSeries('barLine', hide('used', 'granted'));
-    expect(drawn.map((item) => [item.id, item.color])).toEqual([
-      ['used', 'transparent'],
-      ['available', '#222222'],
+    expect(drawn.map((item) => [item.id, item.color, item.stack])).toEqual([
+      ['available', '#222222', 'total'],
     ]);
     expect(echartsSeries('bar', hide('used')).map((item) => item.id)).toEqual([
-      'available',
       'granted',
+      'available',
     ]);
   });
 
@@ -211,198 +202,5 @@ describe('buildEChartsOption', () => {
 
     expect(option(90, true).dataZoom).toEqual([]);
     expect(option(90, true).grid).toMatchObject({ top: 40, bottom: 8 });
-  });
-});
-
-describe('buildChartJsConfig', () => {
-  const config = (kind: ChartKind, hasFilter = false) =>
-    buildChartJsConfig({ kind, categories, series, formatValue, hasFilter }, palette);
-
-  it('builds a line chart for lines and a bar chart with a line dataset for the mix', () => {
-    expect(config('line').type).toBe('line');
-    const mixed = config('barLine');
-    expect(mixed.type).toBe('bar');
-    expect(mixed.data.datasets.map((dataset) => [dataset.type, dataset.stack])).toEqual([
-      ['bar', 'total'],
-      ['bar', 'total'],
-      ['line', undefined],
-    ]);
-    expect(mixed.data.labels).toEqual(categories);
-  });
-
-  it('stacks both axes only in the stacked kinds', () => {
-    expect(config('bar').options.scales?.x?.stacked).toBe(false);
-    expect(config('stackedBar').options.scales?.y?.stacked).toBe(true);
-    expect(config('barLine').options.scales?.y?.stacked).toBe(true);
-  });
-
-  it('reacts to clicks only and leaves the values of a column and the legend to the page', () => {
-    const { options } = config('bar');
-    expect(options.events).toEqual(['click']);
-    expect(options.plugins?.tooltip?.enabled).toBe(false);
-    expect(options.plugins?.legend?.display).toBe(false);
-  });
-
-  it('keeps a hidden bar in its stack unpainted and hides other hidden series', () => {
-    const datasets = (kind: ChartKind) =>
-      buildChartJsConfig(
-        { kind, categories, series: hide('used', 'granted'), formatValue, hasFilter: false },
-        palette,
-      ).data.datasets.map((dataset) => [dataset.label, dataset.backgroundColor, dataset.hidden]);
-    expect(datasets('barLine')).toEqual([
-      ['Used', 'transparent', undefined],
-      ['Available', '#222222', undefined],
-      ['Granted', 'transparent', true],
-    ]);
-    expect(datasets('bar')).toEqual([
-      ['Used', 'transparent', true],
-      ['Available', '#222222', undefined],
-      ['Granted', 'transparent', true],
-    ]);
-  });
-
-  it('breaks a column label into lines', () => {
-    const ticks = config('bar').options.scales?.x?.ticks as {
-      callback: (this: { getLabelForValue: (value: number) => string }, value: number) => unknown;
-    };
-    const scale = { getLabelForValue: () => '01 Dec\n2026' };
-    expect(ticks.callback.call(scale, 0)).toEqual(['01 Dec', '2026']);
-  });
-
-  it('leaves room above the plot for the filter icon', () => {
-    expect(config('bar', true).options.layout?.padding).toMatchObject({ top: 32 });
-    expect(config('bar').options.layout?.padding).toMatchObject({ top: 8 });
-  });
-});
-
-describe('chartClicksPlugin', () => {
-  const area = { left: 40, right: 340, top: 30, bottom: 230, width: 300 };
-  // jsdom lays nothing out, so canvas coordinates equal client coordinates. Three columns of
-  // 100 pixels each, and 20 pixels for every unit of value. Each column has two bars 30 pixels
-  // wide side by side, a hidden bar, an unpainted bar and a line.
-  const datasets = [
-    { type: 'bar', backgroundColor: '#111111', offset: -20, visible: true },
-    { type: 'bar', backgroundColor: '#222222', offset: 20, visible: true },
-    { type: 'bar', backgroundColor: '#333333', offset: 60, visible: false },
-    { type: 'bar', backgroundColor: 'transparent', offset: -60, visible: true },
-    { type: 'line', backgroundColor: '#444444', offset: 0, visible: true },
-  ];
-  function chartOfWidth(width: number, drawn = datasets) {
-    return {
-      width,
-      canvas: document.createElement('canvas'),
-      chartArea: area,
-      data: { labels: categories, datasets: drawn },
-      isDatasetVisible: (position: number) => drawn[position]!.visible,
-      getDatasetMeta: (position: number) => ({
-        data: categories.map((_, index) => ({
-          getProps: () => ({
-            x: area.left + 50 + index * 100 + drawn[position]!.offset,
-            width: 30,
-          }),
-        })),
-      }),
-      scales: {
-        x: {
-          getValueForPixel: (x: number) => (x - area.left - 50) / 100,
-          getPixelForValue: (index: number) => area.left + 50 + index * 100,
-        },
-        y: { getPixelForValue: (value: number) => area.bottom - value * 20 },
-      },
-    } as unknown as Chart<'bar' | 'line'>;
-  }
-  function clicks(overrides: Partial<ChartClicks> = {}): ChartClicks {
-    return {
-      onOpen: vi.fn(),
-      color: '#000000',
-      topOf: (index) => (index === 2 ? null : index + 5),
-      onColumn: vi.fn(),
-      ...overrides,
-    };
-  }
-  function send(
-    plugin: ReturnType<typeof chartClicksPlugin>,
-    chart: Chart<'bar' | 'line'>,
-    x: number,
-    y: number,
-    type = 'click',
-  ) {
-    const args = { event: { type, x, y }, replay: false, cancelable: false, inChartArea: false };
-    (plugin.afterEvent as (...args: unknown[]) => void)(chart, args, {});
-  }
-  function moveTo(chart: Chart<'bar' | 'line'>, x: number, y: number) {
-    chart.canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y }));
-  }
-
-  it('opens the filters on a click on the icon only and points at it', () => {
-    const current = clicks();
-    const plugin = chartClicksPlugin(() => current);
-    const chart = chartOfWidth(400);
-    const box = filterIconBox(400);
-    (plugin.afterInit as (...args: unknown[]) => void)(chart, {}, {});
-
-    send(plugin, chart, box.x - 1, box.y + 1);
-    expect(current.onOpen).not.toHaveBeenCalled();
-    moveTo(chart, box.x + 2, box.y + 2);
-    expect(chart.canvas.style.cursor).toBe('pointer');
-    moveTo(chart, box.x - 2, box.y + 2);
-    expect(chart.canvas.style.cursor).toBe('');
-    send(plugin, chart, box.x + 2, box.y + 2);
-    expect(current.onOpen).toHaveBeenCalledTimes(1);
-    expect(current.onColumn).not.toHaveBeenCalled();
-    expect(hitsFilterIcon(400, box.x + box.size, box.y + box.size)).toBe(true);
-
-    (plugin.beforeDestroy as (...args: unknown[]) => void)(chart, {}, {});
-    moveTo(chart, box.x + 2, box.y + 2);
-    expect(chart.canvas.style.cursor).toBe('');
-  });
-
-  it('ignores the pointer over the icon while the chart has no filter', () => {
-    const plugin = chartClicksPlugin(() => clicks({ onOpen: undefined }));
-    const chart = chartOfWidth(400);
-    const box = filterIconBox(400);
-    (plugin.afterInit as (...args: unknown[]) => void)(chart, {}, {});
-    moveTo(chart, box.x + 2, box.y + 2);
-    expect(chart.canvas.style.cursor).toBe('');
-  });
-
-  it('reports the clicked column anywhere in its height, with its place on the canvas', () => {
-    const current = clicks();
-    const plugin = chartClicksPlugin(() => current);
-    const chart = chartOfWidth(400);
-
-    send(plugin, chart, 180, area.top + 1);
-    expect(current.onColumn).toHaveBeenLastCalledWith({
-      index: 1,
-      x: 190,
-      left: 190 - 20 - 15,
-      right: 190 + 20 + 15,
-      top: area.bottom - 6 * 20,
-      bottom: area.bottom,
-    });
-    send(plugin, chart, area.left + 1, area.bottom - 1);
-    expect(current.onColumn).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0 }));
-    expect(current.onColumn).toHaveBeenCalledTimes(2);
-  });
-
-  it('gives a column of points only a slim place', () => {
-    const current = clicks();
-    const plugin = chartClicksPlugin(() => current);
-    send(plugin, chartOfWidth(400, datasets.slice(2)), 180, 100);
-    expect(current.onColumn).toHaveBeenLastCalledWith(
-      expect.objectContaining({ x: 190, left: 186, right: 194 }),
-    );
-  });
-
-  it('ignores clicks outside the plot, on an empty column and other events', () => {
-    const current = clicks();
-    const plugin = chartClicksPlugin(() => current);
-    const chart = chartOfWidth(400);
-
-    send(plugin, chart, area.left - 1, 100);
-    send(plugin, chart, 180, area.bottom + 5);
-    send(plugin, chart, 300, 100);
-    send(plugin, chart, 180, 100, 'mousemove');
-    expect(current.onColumn).not.toHaveBeenCalled();
   });
 });

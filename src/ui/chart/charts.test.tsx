@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type * as EChartsCore from 'echarts/core';
 import i18n from '@/i18n';
 import type { ChartProps, ChartSeries } from './chartModel';
@@ -26,23 +26,13 @@ const echarts = vi.hoisted(() => {
     convertToPixel: (_: object, [index, value]: number[]) => [50 + index! * 100, 200 - value! * 10],
   };
 });
-const prime = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
 
 vi.mock('echarts/core', async (importOriginal) => ({
   ...(await importOriginal<typeof EChartsCore>()),
   init: vi.fn(() => echarts),
 }));
-// jsdom has no canvas: the component's props are what the library receives.
-vi.mock('primereact/chart', () => ({
-  Chart: (props: Record<string, unknown>) => {
-    prime.props.push(props);
-    const pt = props.pt as { canvas: { 'aria-label': string } };
-    return <canvas role="img" aria-label={pt.canvas['aria-label']} />;
-  },
-}));
 
 const { EChartsChart } = await import('./EChartsChart');
-const { PrimeChart } = await import('./PrimeChart');
 
 const series: ChartSeries[] = [
   { id: 'used', name: 'Used', values: [1, 2, 3], color: '#111111' },
@@ -82,10 +72,6 @@ function lastSeriesColors() {
   const option = echarts.setOption.mock.lastCall?.[0] as { series: { color: string }[] };
   return option.series.map((item) => item.color);
 }
-
-beforeEach(() => {
-  prime.props.length = 0;
-});
 
 describe('EChartsChart', () => {
   it('draws the series, redraws on new data and disposes the chart when it leaves', () => {
@@ -130,7 +116,7 @@ describe('EChartsChart', () => {
 describe('ChartFrame', () => {
   const details = { unit: 'PLN', columnTitles: ['01.12.2026', '02.12.2026', '03.12.2026'] };
 
-  it('chooses the series with its checkboxes and keeps a hidden bar in the stack', async () => {
+  it('chooses the series with its checkboxes and drops the bars above a hidden one', async () => {
     const user = userEvent.setup();
     render(<EChartsChart {...props()} />);
     const boxes = within(
@@ -141,7 +127,7 @@ describe('ChartFrame', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Used' }));
     expect(screen.getByRole('checkbox', { name: 'Used' })).not.toBeChecked();
-    expect(lastSeriesColors()).toEqual(['transparent', '#222222']);
+    expect(lastSeriesColors()).toEqual(['#222222']);
     await user.click(screen.getByRole('checkbox', { name: 'Used' }));
     expect(lastSeriesColors()).toEqual(['#111111', '#222222']);
   });
@@ -250,34 +236,5 @@ describe('ChartFrame', () => {
     rerender(<EChartsChart {...props(details)} />);
     clickAt(60, 250);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-});
-
-describe('PrimeChart', () => {
-  it('hands Chart.js settings, the accessible name and the height to the PrimeReact chart', () => {
-    render(<PrimeChart {...props()} />);
-    expect(screen.getByRole('img', { name: 'Chart 1' })).toBeInTheDocument();
-    const last = prime.props.at(-1)!;
-    expect(last.type).toBe('bar');
-    expect(screen.getByRole('img', { name: 'Chart 1' }).parentElement).toHaveStyle({
-      height: '240px',
-    });
-    expect(last.data).toMatchObject({
-      labels: categories,
-      datasets: [
-        expect.objectContaining({ label: 'Used', data: [1, 2, 3], stack: 'total' }),
-        expect.objectContaining({ label: 'Available', data: [4, 5, 6], stack: 'total' }),
-      ],
-    });
-  });
-
-  it('keeps its settings and plugin while the data stay the same', () => {
-    const { rerender } = render(<PrimeChart {...props()} />);
-    const first = prime.props.at(-1)!;
-    rerender(<PrimeChart {...props()} />);
-    const second = prime.props.at(-1)!;
-    expect(second.data).toBe(first.data);
-    expect(second.options).toBe(first.options);
-    expect(second.plugins).toBe(first.plugins);
   });
 });

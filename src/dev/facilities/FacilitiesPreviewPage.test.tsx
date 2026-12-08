@@ -355,6 +355,9 @@ describe('Facilities development preview', () => {
     const dialog = screen.getByRole('dialog', { name: 'Facility F-1006' });
     expect(within(dialog).getByText('Target facility at level six')).toBeInTheDocument();
     expect(within(dialog).getByText('6')).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('link', { name: i18n.t('facilities.chart.open') }),
+    ).toHaveAttribute('href', FACILITIES_PREVIEW_PATH + '/1006/chart?q=Target');
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Preview URL' })).toHaveTextContent(

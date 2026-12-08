@@ -25,13 +25,14 @@ export const router = createBrowserRouter([
           return { Component: FacilitiesPreviewPage };
         },
       },
-      // Sample charts drawn by Apache ECharts and PrimeReact Chart on simulated data.
+      // A facility's chart, opened from the facility's details. Mirrors facilityChartPath.
       {
-        path: 'charts',
+        path: 'facilities/:facilityId/chart',
         caseSensitive: true,
         lazy: async () => {
-          const { ChartsTrialPage } = await import('@/dev/charts/ChartsTrialPage');
-          return { Component: ChartsTrialPage };
+          const { FacilityChartPreviewPage } =
+            await import('@/dev/facilities/FacilityChartPreviewPage');
+          return { Component: FacilityChartPreviewPage };
         },
       },
       // Navigation metadata is configured once. Each section is one nested

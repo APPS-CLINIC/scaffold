@@ -21,4 +21,5 @@ export type {
   FacilityQueryMetadata,
   FacilityRow,
   FacilitySnapshot,
+  FacilityUsage,
 } from './facilities.types';

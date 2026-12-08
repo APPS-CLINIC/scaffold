@@ -37,6 +37,16 @@ export interface FacilityAmounts {
   utilization: number | null;
 }
 
+/** A facility's limit day by day, in its contract currency: one value per day in each list. */
+export interface FacilityUsage {
+  days: readonly Date[];
+  granted: readonly number[];
+  used: readonly number[];
+  available: readonly number[];
+  /** Above the granted limit. */
+  exceeded: readonly number[];
+}
+
 /** A proposed FE presentation model, not a backend DTO or an agreed service contract. */
 export interface FacilityRow {
   id: string;

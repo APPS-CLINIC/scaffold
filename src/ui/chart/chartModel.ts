@@ -1,4 +1,4 @@
-/** Bars side by side, one stack of bars, lines, or stacked bars with the last series as a line. */
+/** Bars side by side, one stack of bars, lines, or stacked bars with the first series as a line. */
 export type ChartKind = 'bar' | 'stackedBar' | 'line' | 'barLine';
 
 export interface ChartSeries {
@@ -7,7 +7,7 @@ export interface ChartSeries {
   values: readonly number[];
   /** A CSS colour value; a canvas cannot read CSS variables. */
   color: string;
-  /** Not drawn. A hidden bar in a stack still holds up the bars above it. */
+  /** Not drawn. The bars above a hidden bar in a stack drop into its place. */
   hidden?: boolean;
 }
 
@@ -87,9 +87,9 @@ export interface SeriesLayout {
 }
 
 /** How one series is drawn in a chart of the given kind. */
-export function seriesLayout(kind: ChartKind, index: number, count: number): SeriesLayout {
+export function seriesLayout(kind: ChartKind, index: number): SeriesLayout {
   if (kind === 'line') return { type: 'line', stacked: false };
-  if (kind === 'barLine' && index === count - 1) return { type: 'line', stacked: false };
+  if (kind === 'barLine' && index === 0) return { type: 'line', stacked: false };
   return { type: 'bar', stacked: kind !== 'bar' };
 }
 
@@ -105,10 +105,10 @@ export function columnTop(
   let stack = 0;
   let top: number | null = null;
   series.forEach((item, position) => {
-    const layout = seriesLayout(kind, position, series.length);
+    if (item.hidden) return;
+    const layout = seriesLayout(kind, position);
     const value = item.values[index] ?? 0;
     if (layout.type === 'bar' && layout.stacked) stack += value;
-    if (item.hidden) return;
     const height = layout.type === 'bar' && layout.stacked ? stack : value;
     top = Math.max(top ?? 0, height);
   });
@@ -121,7 +121,7 @@ export const MAX_BAR_WIDTH = 32;
 /** Bars side by side in a column: one for a stack, one for each visible bar otherwise. */
 export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): number {
   const bars = series
-    .map((item, index) => ({ item, layout: seriesLayout(kind, index, series.length) }))
+    .map((item, index) => ({ item, layout: seriesLayout(kind, index) }))
     .filter(({ item, layout }) => !item.hidden && layout.type === 'bar');
   return bars.some(({ layout }) => layout.stacked) ? 1 : bars.length;
 }

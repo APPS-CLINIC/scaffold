@@ -1,6 +1,9 @@
 import { matchRoutes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { FACILITIES_PREVIEW_PATH } from '@/dev/facilities/facilitiesPreview.path';
+import {
+  FACILITIES_PREVIEW_PATH,
+  facilityChartPath,
+} from '@/dev/facilities/facilitiesPreview.path';
 import { getNavigationContextDefaultItemPath, navigationManifest } from '@/routes/navigation';
 import { router } from './router';
 
@@ -11,16 +14,14 @@ describe('application router manifest integration', () => {
       .filter((section) => section.path !== '/')
       .map((section) => section.path);
     const routedSectionPaths = applicationRoute?.children
-      ?.filter((route) => route.path !== 'facilities/:facilityId?' && route.path !== 'charts')
+      ?.filter(
+        (route) =>
+          route.path !== 'facilities/:facilityId?' && route.path !== 'facilities/:facilityId/chart',
+      )
       ?.map((route) => route.path)
       .filter((path): path is string => typeof path === 'string');
 
     expect(routedSectionPaths).toEqual(configuredSectionPaths);
-  });
-
-  it('serves the chart samples at /charts', () => {
-    expect(matchRoutes(router.routes, '/charts')?.at(-1)?.route.path).toBe('charts');
-    expect(navigationManifest.sections.map((section) => section.path)).not.toContain('/charts');
   });
 
   it('serves the Facilities preview at /facilities in every build', async () => {
@@ -33,6 +34,9 @@ describe('application router manifest integration', () => {
         'facilities/:facilityId?',
       );
     }
+    expect(matchRoutes(router.routes, facilityChartPath('1006'))?.at(-1)?.route.path).toBe(
+      'facilities/:facilityId/chart',
+    );
     expect(navigationManifest.sections.map((section) => section.path)).not.toContain('/facilities');
 
     vi.stubEnv('DEV', false);
