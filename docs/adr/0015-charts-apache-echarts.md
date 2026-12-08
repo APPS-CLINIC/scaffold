@@ -39,6 +39,9 @@ We draw charts with **Apache ECharts**, behind `src/ui/chart`, imported as `@/ui
   It loads only with a screen that draws a chart.
 - The series checkboxes, the unit and the card with a column's values are React components
   around the chart, the same for every chart. The library draws only the plot.
+- ECharts does not give the width of the bars in a column. The outline of a clicked column
+  computes it from ECharts' default gaps between bars, so an update that changes those gaps
+  means checking the outline.
 - jsdom has no canvas: the chart settings are built by a pure function and tested as data; the
   wrapper is tested with ECharts mocked. The look is checked in the browser.
 - A canvas is not readable by a screen reader, and the scroll bar and the toolbox icons cannot be
