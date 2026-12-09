@@ -24,6 +24,7 @@ import type {
   FacilitySnapshot,
 } from './facilities.types';
 import { FacilitiesView } from './FacilitiesView';
+import type { FacilitiesViewProps } from './FacilitiesView';
 import { facilityPath } from './facilityPath';
 
 const EMPTY_SNAPSHOT: FacilitySnapshot = { asOf: '', nodes: [], summaries: [] };
@@ -168,12 +169,12 @@ function useCustomerFacilities(customerId: string) {
   };
 }
 
-export interface CustomerFacilitiesProps {
+export interface CustomerFacilitiesProps extends Pick<FacilitiesViewProps, 'variant'> {
   customerId: string;
 }
 
 /** The customer's facilities as a tree; a facility opens on its own page, for this customer. */
-export function CustomerFacilities({ customerId }: CustomerFacilitiesProps) {
+export function CustomerFacilities({ customerId, variant }: CustomerFacilitiesProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const {
@@ -215,6 +216,7 @@ export function CustomerFacilities({ customerId }: CustomerFacilitiesProps) {
       ) : null}
       <FacilitiesView
         snapshot={data?.snapshot ?? previousData?.snapshot ?? EMPTY_SNAPSHOT}
+        variant={variant}
         loading={tableLoading || isError}
         loadingMore={data?.rootPageState === FACILITY_LOAD_STATE.loading}
         toolbarReady={toolbarReady}

@@ -6,8 +6,10 @@ answers from one flat synthetic catalogue in every build (see "Simulated
 backend" below). A facility number opens the facility on its own page at
 **/customers/{customerId}/facilities/{id}/{tab}**, without the customer's
 navigation, with a "Wróć do: Klient" link back to the customer's facilities. Its
-"Wykres" tab draws the last 31 days by default, any days within the last 365 on
-request, with the average and the highest utilization above the chart.
+"Pełna struktura" tab shows the customer's facilities again, without group chips
+and summary, with a customer name column. Its "Wykres" tab draws the last 31 days
+by default, any days within the last 365 on request, with the average and the
+highest utilization above the chart.
 
 The DTOs below are the frontend proposal for backend discussion. They are not
 an agreed backend contract. The same DTO format is used by the simulation and

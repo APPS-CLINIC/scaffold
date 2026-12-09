@@ -33,6 +33,7 @@ export const pl = {
   'facilities.table.expiryDate': 'Data ważności',
   'facilities.table.looDate': 'Data LOO',
   'facilities.table.utilization': '% wykorzystania',
+  'facilities.table.customerName': 'Nazwa klienta',
   'facilities.amount.grantedMinor': 'Limit przyznany',
   'facilities.amount.utilizedMinor': 'Limit wykorzystany',
   'facilities.amount.availableMinor': 'Limit dostępny',

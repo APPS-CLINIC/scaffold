@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { UrlStateSync } from '@/features/urlState/UrlStateSync';
 import i18n from '@/i18n';
 import type { ChartProps } from '@/ui/chart';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -45,6 +46,7 @@ function LocationProbe() {
 function renderFacility(path: string) {
   return renderWithProviders(
     <>
+      <UrlStateSync />
       <Routes>
         <Route path="/customers/:customerId/facilities/:facilityId/*" element={<FacilityPage />} />
         <Route path="/customers/:id/limits/facilities" element={<h1>Customer facilities</h1>} />
@@ -150,6 +152,34 @@ describe('FacilityPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Customer facilities' })).toBeVisible();
     expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(
       customerFacilitiesPath('23997'),
+    );
+  });
+
+  it("lists the customer's facilities on the full structure tab, its search in the URL", async () => {
+    const user = userEvent.setup();
+    renderFacility(pageOf('details'));
+    await user.click(
+      await within(await findTabs()).findByRole('button', { name: 'Pełna struktura' }),
+    );
+
+    const section = screen.getByRole('region', { name: 'Pełna struktura' });
+    const link = await within(section).findByRole('link', { name: 'F-1001' }, { timeout: 3000 });
+    expect(link).toHaveAttribute('href', facilityPath('23997', '1001'));
+    expect(within(section).getByRole('columnheader', { name: 'Nazwa klienta' })).toBeVisible();
+    expect(
+      within(section).queryByRole('group', { name: i18n.t('facilities.groups') }),
+    ).not.toBeInTheDocument();
+    expect(within(section).queryByRole('region', { name: /^Podsumowanie/ })).toBeNull();
+
+    await user.type(
+      within(section).getByPlaceholderText(i18n.t('customers.search.placeholder')),
+      'Target',
+    );
+    // The search belongs to this page's address; revealing the match takes the tree's pages.
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(
+        pageOf('structure') + '?q=Target',
+      ),
     );
   });
 

@@ -57,6 +57,8 @@ export interface FacilityRow {
   group: FacilityGroup;
   type: string;
   description: string;
+  /** The customer the facility belongs to; a structure can hold other customers' facilities. */
+  customerName: string;
   commitment: 'C' | 'U';
   contractCurrency: FacilityCurrency;
   expiryDate: string | null;

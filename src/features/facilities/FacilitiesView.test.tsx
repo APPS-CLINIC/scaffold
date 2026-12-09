@@ -186,6 +186,22 @@ describe('FacilitiesView', () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a facility's full structure without group chips and summary, naming each customer", () => {
+    renderView('/facilities', { variant: 'structure' });
+    expect(screen.queryByRole('group', { name: 'Facility groups' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Summary/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Facility level' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Customer name' })).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: 'F-1001' }).closest('tr');
+    expect(within(row as HTMLElement).getByText('Example company')).toBeInTheDocument();
+  });
+
+  it("names no customer in the customer's own facilities", () => {
+    renderView();
+    expect(screen.getByRole('group', { name: 'Facility groups' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Customer name' })).not.toBeInTheDocument();
+  });
+
   it('opens the tree to the chosen facility level without hiding rows or touching the URL', async () => {
     const user = userEvent.setup();
     renderView('/facilities?utm_source=review');

@@ -41,6 +41,12 @@ const FacilityUsageChart = lazy(async () => {
   return { default: FacilityUsageChart };
 });
 
+// The same module as the customer's limits load, so both share one chunk.
+const CustomerFacilities = lazy(async () => {
+  const { CustomerFacilities } = await import('@/features/facilities/CustomerFacilities');
+  return { default: CustomerFacilities };
+});
+
 /** The facility's tabs in the design's order; the segment is the last URL segment. */
 const FACILITY_TABS = [
   { segment: 'details', labelKey: 'facilities.page.tab.details' },
@@ -326,8 +332,8 @@ function FacilityChartTab({ facility }: { facility: FacilityRow }) {
 
 /**
  * A facility on its own page, opened from a customer's facilities: its card and its tabs, the
- * tab kept in the URL, and a link back to the customer. The chart draws the facility's daily
- * limit; the other tabs are not built yet.
+ * tab kept in the URL, and a link back to the customer. The full structure lists the customer's
+ * facilities and the chart draws the facility's daily limit; the other tabs are not built yet.
  */
 export function FacilityPage() {
   const { t } = useTranslation();
@@ -390,6 +396,10 @@ export function FacilityPage() {
               </h3>
               {tab.segment === 'chart' ? (
                 <FacilityChartTab facility={details.data} />
+              ) : tab.segment === 'structure' ? (
+                <Suspense fallback={<LoadingSpinner size="16" />}>
+                  <CustomerFacilities customerId={customerId} variant="structure" />
+                </Suspense>
               ) : (
                 <p className="mt-2 text-[var(--muted)]">{t('section.placeholder')}</p>
               )}

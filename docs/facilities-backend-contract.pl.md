@@ -80,6 +80,12 @@ otwiera się z facilities klienta, a link „Wróć do: Klient” prowadzi z pow
 nich. Karta i wykres są pod `/api/v1/facilities/{facilityId}`. Strona zna klienta,
 więc mogą też być pod adresem klienta, jeśli BE tak woli (sekcja 10).
 
+Zakładka „Pełna struktura” pobiera tę samą listę klienta co Limity → Facilities
+(dwa pierwsze adresy tabeli). Pokazuje ją bez chipów grup i podsumowania,
+z kolumną „Nazwa klienta” (`customerName` w `FacilityRow`), jak w projekcie.
+Jeśli ma pokazywać tylko drzewo, do którego należy to facility, BE musi wystawić
+osobny endpoint (sekcja 10).
+
 W żądaniach tej tabeli używamy `q` i `filters`. Każda wartość filtra jest osobnym
 parametrem o nazwie filtra (`group=LENDING&group=TFS`, `expiryDate.from=2026-01-01`);
 puste wartości są pomijane. Waluta prezentacji (`displayCurrency`) nie trafia do BE.
@@ -172,6 +178,7 @@ Każda odpowiedź przekazuje płaską listę węzłów tej samej listy rodzeńst
 | `group`                 | Jeden z sześciu kodów grup z tabeli filtrów.                                                                                       |
 | `type`                  | `string`: kod typu produktu.                                                                                                       |
 | `description`           | `string`: opis.                                                                                                                    |
+| `customerName`          | `string`: nazwa klienta, do którego należy facility; w strukturze mogą być facilities innych klientów.                             |
 | `commitment`            | `C` albo `U`.                                                                                                                      |
 | `contractCurrency`      | `PLN` albo `EUR` w obecnym prototypie.                                                                                             |
 | `expiryDate`, `looDate` | `YYYY-MM-DD` albo `null`.                                                                                                          |
@@ -340,6 +347,7 @@ Te same odpowiedzi zwraca symulator na odpowiednie żądania z sekcji 3.
 | Obszar                 | Ustalenie potrzebne do integracji                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Operacje               | Metody HTTP, adresy z sekcji 3, karta i wykres pod adresem facility czy klienta, mapowanie obecnych DTO na model BE.                 |
+| Pełna struktura        | Lista klienta, jak dziś, czy tylko drzewo danego facility (osobny endpoint); skąd `customerName` dla facilities innych klientów.     |
 | Wykres                 | Czy wykorzystanie dnia w kafelkach obejmuje nadwyżkę ponad limit; dane miesięczne i roczne (osobne zadanie).                         |
 | Tożsamość i hierarchia | Stabilne `key`, powtarzające się produkty, korzenie zaczynające od wyższych poziomów biznesowych.                                    |
 | Stronicowanie          | Rozmiary i maksima stron, kolejność rodzeństwa, ważność kursora, zachowanie przy zmianach danych i ewentualny token snapshotu.       |

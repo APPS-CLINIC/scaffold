@@ -67,6 +67,11 @@ export interface FacilitiesViewProps extends Pick<
   'loading' | 'loadingMore'
 > {
   snapshot: FacilitySnapshot;
+  /**
+   * `customer`: the customer's facilities, with group chips and their summary. `structure`: a
+   * facility's full structure, without them, naming each facility's customer.
+   */
+  variant?: 'customer' | 'structure';
   toolbarReady?: boolean;
   getFacilityHref: (facility: FacilityRow) => string;
   onOpenRelated: (facility: FacilityRow, indicator: FacilityIndicator) => void;
@@ -77,6 +82,7 @@ export interface FacilitiesViewProps extends Pick<
 /** Loaded-hierarchy presentation; the owner supplies data/loading intents, the URL owns queries. */
 export function FacilitiesView({
   snapshot,
+  variant = 'customer',
   loading = false,
   loadingMore = false,
   toolbarReady = true,
@@ -107,10 +113,17 @@ export function FacilitiesView({
       [...new Set(allFacilityNodes(snapshot.nodes).map((node) => node.data.type))].sort(),
     [snapshot],
   );
+  const showCustomer = variant === 'structure';
   const { config, filterFields: fields } = useMemo(
     () =>
-      createFacilityTableConfig({ getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren }),
-    [getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren],
+      createFacilityTableConfig({
+        getFacilityHref,
+        onOpenRelated,
+        facilityTypes,
+        onLoadChildren,
+        showCustomer,
+      }),
+    [getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren, showCustomer],
   );
   const tree = useFacilityTreeExpansion({
     queryKey: facilityQueryKey(query.q, result.filters),
@@ -175,41 +188,45 @@ export function FacilitiesView({
             {t('customers.dataAsOf')}{' '}
             <time dateTime={snapshot.asOf}>{formatIsoDmyDate(snapshot.asOf, locale)}</time>
           </p>
-          <div
-            role="group"
-            aria-label={t('facilities.groups')}
-            className="mb-6 flex flex-wrap gap-2"
-          >
-            {[null, ...FACILITY_GROUPS].map((group) => (
-              <FacilityChip
-                key={group ?? 'all'}
-                selected={
-                  group === null
-                    ? result.filters.group.length === 0
-                    : result.filters.group.includes(group)
-                }
-                onClick={() => changeGroups(group)}
+          {variant === 'customer' ? (
+            <>
+              <div
+                role="group"
+                aria-label={t('facilities.groups')}
+                className="mb-6 flex flex-wrap gap-2"
               >
-                {group === null
-                  ? t('facilities.group.all')
-                  : t(FACILITY_GROUP_LABELS[group]) + ' (' + groupCounts[group] + ')'}
-              </FacilityChip>
-            ))}
-          </div>
-          <section aria-label={summaryTitle} className="mb-6">
-            <h4 className="mb-3 mt-0 text-base font-bold">{summaryTitle}</h4>
-            {/* The same tiles as the chart's utilization above its plot. */}
-            <dl className="m-0 grid gap-4 sm:grid-cols-3">
-              {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
-                <div key={field} className="rounded bg-[var(--surface-muted)] px-4 py-3">
-                  <dt className="text-sm text-[var(--muted)]">{t(AMOUNT_LABELS[field])}</dt>
-                  <dd className="m-0 mt-1 font-bold tabular-nums">
-                    {formatFacilityAmount(summary[field], summary.currency, locale)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+                {[null, ...FACILITY_GROUPS].map((group) => (
+                  <FacilityChip
+                    key={group ?? 'all'}
+                    selected={
+                      group === null
+                        ? result.filters.group.length === 0
+                        : result.filters.group.includes(group)
+                    }
+                    onClick={() => changeGroups(group)}
+                  >
+                    {group === null
+                      ? t('facilities.group.all')
+                      : t(FACILITY_GROUP_LABELS[group]) + ' (' + groupCounts[group] + ')'}
+                  </FacilityChip>
+                ))}
+              </div>
+              <section aria-label={summaryTitle} className="mb-6">
+                <h4 className="mb-3 mt-0 text-base font-bold">{summaryTitle}</h4>
+                {/* The same tiles as the chart's utilization above its plot. */}
+                <dl className="m-0 grid gap-4 sm:grid-cols-3">
+                  {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
+                    <div key={field} className="rounded bg-[var(--surface-muted)] px-4 py-3">
+                      <dt className="text-sm text-[var(--muted)]">{t(AMOUNT_LABELS[field])}</dt>
+                      <dd className="m-0 mt-1 font-bold tabular-nums">
+                        {formatFacilityAmount(summary[field], summary.currency, locale)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </>
+          ) : null}
           <div className="mb-6">
             <p id={levelLabelId} className="mb-2 mt-0 text-sm font-bold">
               {t('facilities.filter.level')}

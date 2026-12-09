@@ -31,6 +31,7 @@ export const en: Record<MessageKey, string> = {
   'facilities.table.expiryDate': 'Expiry date',
   'facilities.table.looDate': 'LOO date',
   'facilities.table.utilization': 'Utilization',
+  'facilities.table.customerName': 'Customer name',
   'facilities.amount.grantedMinor': 'Granted limit',
   'facilities.amount.utilizedMinor': 'Utilized limit',
   'facilities.amount.availableMinor': 'Available limit',
