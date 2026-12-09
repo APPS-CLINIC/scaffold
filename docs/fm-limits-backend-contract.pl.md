@@ -4,8 +4,12 @@ Stan implementacji: **25.11.2026**. Story 15146864.
 
 ## 1. Status kontraktu
 
-To jest **propozycja FE do uzgodnienia z BE**. Ekran „Limity FM” działa dziś na
-danych przykładowych, bo usługa nie ma jeszcze tego żądania. Adresy, nazwy pól
+To jest **propozycja FE do uzgodnienia z BE**. Ekran „Limity FM” wysyła już
+żądanie `GET /api/v1/customers/{customerId}/fm-limits`. Dopóki usługa go nie
+obsługuje, odpowiada na nie symulator po stronie FE
+([simulatedApi.ts](../src/dev/api/simulatedApi.ts)) danymi przykładowymi. Gdy
+usługa będzie gotowa, usuwamy linię `fm-limits` z `SIMULATED_PATHS` w
+[baseApi.ts](../src/api/baseApi.ts). Eksport .xlsx idzie już do usługi. Adresy, nazwy pól
 i kody poniżej są założeniami FE. Zmiana któregokolwiek z nich to po stronie FE
 zmiana w jednym pliku (`fmLimits.api.ts` albo `fmLimits.adapter.ts`).
 

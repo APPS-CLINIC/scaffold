@@ -37,8 +37,45 @@ export interface ChartProps {
   formatAmount?: (value: number) => string;
   /** Draws a filter icon in the chart's top right corner; a click on it calls `onOpen`. */
   filter?: ChartFilterAction;
+  /** With a file name, a link above the plot saves the chart as a PNG or SVG image. */
+  exportFileName?: string;
   className?: string;
 }
+
+/** What an image of a chart holds and how it is saved. */
+export interface ChartImageOptions {
+  format: 'png' | 'svg';
+  background: 'transparent' | 'white';
+  /** Pixels for every CSS pixel of a PNG; an SVG scales without losing sharpness. */
+  pixelRatio: 1 | 2 | 3;
+  /** The columns in view while the plot scrolls, or all of them. */
+  columns: 'view' | 'all';
+  /** The names of the series and the unit above the plot. */
+  legend: boolean;
+}
+
+/** What the image dialog offers first: a sharp PNG of the columns in view on white, with a legend. */
+export const DEFAULT_CHART_IMAGE_OPTIONS: ChartImageOptions = {
+  format: 'png',
+  background: 'white',
+  pixelRatio: 2,
+  columns: 'view',
+  legend: true,
+};
+
+/** A chart to draw into an image, apart from the one on the page. */
+export type ChartImageRequest = Pick<
+  ChartProps,
+  'kind' | 'categories' | 'series' | 'formatValue' | 'unit'
+> & {
+  /** Of the image, in CSS pixels. */
+  width: number;
+  height: number;
+  options: ChartImageOptions;
+};
+
+/** Draws a chart into an image with one library and returns the image as a data URL. */
+export type ChartImageExport = (request: ChartImageRequest) => Promise<string>;
 
 /** A clicked column, in CSS pixels from the plot's top left corner. */
 export interface ColumnHit {
@@ -143,6 +180,24 @@ export function scrolls(count: number): boolean {
 /** The first column in view, kept so that a full window of columns stays in view. */
 export function firstInView(count: number, first: number): number {
   return Math.min(Math.max(0, Math.round(first)), Math.max(0, count - MAX_VISIBLE_COLUMNS));
+}
+
+/** The columns an image holds: the window in view while the plot scrolls, or all of them. */
+export function columnsInImage(
+  categories: readonly string[],
+  series: readonly ChartSeries[],
+  view: ColumnView,
+  columns: ChartImageOptions['columns'],
+): { categories: readonly string[]; series: readonly ChartSeries[] } {
+  if (columns === 'all' || view.showAll || !scrolls(categories.length)) {
+    return { categories, series };
+  }
+  const first = firstInView(categories.length, view.first);
+  const end = first + MAX_VISIBLE_COLUMNS;
+  return {
+    categories: categories.slice(first, end),
+    series: series.map((item) => ({ ...item, values: item.values.slice(first, end) })),
+  };
 }
 
 /** Points are drawn on a line only while they stay apart. */

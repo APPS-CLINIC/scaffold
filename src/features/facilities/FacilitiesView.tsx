@@ -86,7 +86,6 @@ export function FacilitiesView({
   onExpandToLevel,
 }: FacilitiesViewProps) {
   const { t, i18n } = useTranslation();
-  const headingId = useId();
   const levelLabelId = useId();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const query = useAppSelector(selectListQuery);
@@ -161,13 +160,11 @@ export function FacilitiesView({
   }
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0 rounded bg-[var(--surface)] p-5">
-      <h2 id={headingId} className="m-0 text-lg font-bold">
-        {t('facilities.title')}
-      </h2>
+    // The owner's card around it holds the title.
+    <div className="min-w-0">
       {toolbarReady ? (
         <>
-          <p className="mb-6 mt-2 text-sm">
+          <p className="mb-6 mt-0 text-sm">
             {t('customers.dataAsOf')}{' '}
             <time dateTime={snapshot.asOf}>{formatIsoDmyDate(snapshot.asOf, locale)}</time>
           </p>
@@ -196,7 +193,7 @@ export function FacilitiesView({
             aria-label={t('facilities.summary.title')}
             className="mb-6 rounded bg-[var(--surface-muted)] p-4"
           >
-            <h3 className="mb-3 mt-0 text-base font-bold">{t('facilities.summary.title')}</h3>
+            <h4 className="mb-3 mt-0 text-base font-bold">{t('facilities.summary.title')}</h4>
             <dl className="m-0 grid gap-4 sm:grid-cols-3">
               {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
                 <div key={field}>
@@ -306,6 +303,6 @@ export function FacilitiesView({
         }}
         noResults={t('facilities.noResults')}
       />
-    </section>
+    </div>
   );
 }

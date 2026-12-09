@@ -1,14 +1,20 @@
 # Facilities — notatka integracyjna dla BE
 
-Stan implementacji: **10.11.2026**.
+Stan implementacji: **09.12.2026**.
 
 ## 1. Status kontraktu
 
 Poniżej opisujemy **obecny model FE i propozycję do uzgodnienia z BE**.
-Facilities działa obecnie na asynchronicznym symulatorze danych w `/facilities`
-oraz w Storybooku. Nie ma jeszcze podpiętych produkcyjnych żądań HTTP dla tej tabeli.
-Metody HTTP, adresy endpointów i sposób przekazania kontekstu klienta pozostają
-do ustalenia. Nazwy operacji z kodu FE nie narzucają nazw endpointów BE.
+FE wysyła już żądania HTTP pod adresy z sekcji 3, tak jak na produkcji. Dopóki BE
+ich nie obsługuje, odpowiada na nie symulator po stronie FE
+([simulatedApi.ts](../src/dev/api/simulatedApi.ts)), w każdym buildzie. Adresy, na
+które odpowiada symulator, są wypisane w `SIMULATED_PATHS` w
+[baseApi.ts](../src/api/baseApi.ts). Gdy BE wystawi endpoint, usuwamy jego linię
+z tej listy i żądanie idzie do BE bez innych zmian w kodzie ekranów. Żądania
+symulowane nie pojawiają się w zakładce Network przeglądarki.
+
+Metody i adresy z sekcji 3 to propozycja FE. Ich zmiana to po stronie FE zmiana
+w [facilities.api.ts](../src/features/facilities/facilities.api.ts).
 
 Typy transportowe są w [facilities.types.ts](../src/features/facilities/facilities.types.ts).
 To oddzielny model od wierszy używanych przez komponenty tabeli.
@@ -45,37 +51,58 @@ czas przechowywania 60 sekund po utracie ostatniej subskrypcji; nie jest to usta
 biznesowej świeżości danych ani okres automatycznego odświeżania.
 
 FE sam pokazuje skeletony i komunikaty ładowania. Sztuczne opóźnienie 500 ms
-w symulatorze służy sprawdzeniu tych stanów i nie jest wymaganiem dla BE.
+w symulatorze (strony drzewa) służy sprawdzeniu tych stanów i nie jest wymaganiem dla BE.
 
 ## 3. Operacje i parametry żądania
 
-| Operacja logiczna                  | Co zwraca                                       | Obecna operacja FE                                          |
-| ---------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
-| Pierwsza strona korzeni            | `FacilityRootsResponse`                         | `getFacilityPreviewRoots(query)`                            |
-| Pierwsza lub kolejna strona dzieci | `FacilityChildrenResponse`                      | `getFacilityPreviewChildren({ query, parentKey, cursor? })` |
-| Kolejna strona korzeni             | `FacilityChildrenResponse`, z `parentKey: null` | Ta sama operacja kontynuacji z `parentKey: null`            |
+Proponowane endpointy (wszystkie `GET`, odpowiedzi JSON):
 
-Przykład żądania kolejnej strony dzieci:
+| Operacja                            | Adres                                                                                | Odpowiedź                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Pierwsza lub kolejna strona korzeni | `/api/v1/customers/{customerId}/facilities?q=&…filtry…&cursor=`                      | `FacilityRootsResponse`; kolejne strony: `FacilityChildrenResponse` z `parentKey: null` |
+| Pierwsza lub kolejna strona dzieci  | `/api/v1/customers/{customerId}/facilities/{parentKey}/children?q=&…filtry…&cursor=` | `FacilityChildrenResponse`                                                              |
+| Karta facility                      | `/api/v1/facilities/{facilityId}`                                                    | `FacilityDetailsResponse`                                                               |
+| Limit dzień po dniu (wykres)        | `/api/v1/facilities/{facilityId}/usage?from=YYYY-MM-DD&to=YYYY-MM-DD`                | `FacilityUsageResponse`                                                                 |
 
-```json
-{
-  "query": {
-    "q": "",
-    "filters": {}
-  },
-  "parentKey": "lending-3",
-  "cursor": "1"
-}
+Przykład kolejnej strony dzieci:
+
+```
+GET /api/v1/customers/23997/facilities/lending-3/children?q=F-1&group=LENDING&group=TFS&cursor=1
 ```
 
-`cursor` pomijamy dla pierwszej strony. `parentKey` jest kluczem wystąpienia
-w hierarchii, a nie identyfikatorem produktu `data.id`.
+`cursor` pomijamy dla pierwszej strony. `parentKey` w ścieżce jest kluczem
+wystąpienia w hierarchii, a nie identyfikatorem produktu `data.id`, dlatego dzieci
+są pod adresem klienta, a nie pod `/facilities/{facilityId}`. Klucz jest kodowany
+jak segment ścieżki (`encodeURIComponent`).
 
-W żądaniach tej tabeli używamy `q` i `filters`. Ogólne parametry listy `page`,
-`pageSize`, `sort` i `dir` nie są obecnie przekazywane przez Facilities do symulatora.
+Strona facility ma adres `/facilities/{facilityId}/{zakładka}` bez klienta, dlatego
+karta i wykres są pod `/api/v1/facilities/{facilityId}`. Jeśli BE potrzebuje
+kontekstu klienta, trzeba go dodać do adresu strony albo do żądania.
+
+W żądaniach tej tabeli używamy `q` i `filters`. Każda wartość filtra jest osobnym
+parametrem o nazwie filtra (`group=LENDING&group=TFS`, `expiryDate.from=2026-01-01`);
+puste wartości są pomijane. Waluta prezentacji (`displayCurrency`) nie trafia do BE.
+Ogólne parametry listy `page`, `pageSize`, `sort` i `dir` nie są przekazywane.
 Wielkość strony i kolejność rodzeństwa musimy ustalić z BE.
-Widok szczegółów i akcje przy ikonach są obecnie demonstracyjne; nie definiują
-jeszcze produkcyjnego kontraktu pobierania szczegółów.
+
+### Karta facility: `FacilityDetailsResponse`
+
+| Pole            | Znaczenie                                                            |
+| --------------- | -------------------------------------------------------------------- |
+| `businessLevel` | Poziom biznesowy facility (1–6).                                     |
+| `data`          | `FacilityRow`, jak w węźle drzewa.                                   |
+| `parent`        | `{ id, number }` facility poziomu wyższego albo `null` dla korzenia. |
+
+Nieznane `facilityId` to `404`; FE pokazuje wtedy „Nie znaleziono tego facility”.
+Inne błędy pokazują komunikat z ponowieniem.
+
+### Wykres: `FacilityUsageResponse`
+
+`from` i `to` to dni kalendarzowe włącznie. FE prosi o 365 dni kończących się
+wczoraj. Odpowiedź ma `currency` (waluta umowy facility) i `days`: jeden wpis na
+każdy dzień zakresu, od najstarszego, z polami `date` (`YYYY-MM-DD`),
+`grantedMinor`, `usedMinor`, `availableMinor` i `exceededMinor` (nadwyżka ponad
+limit przyznany), w jednostkach podrzędnych waluty. Niepoprawny zakres to `400`.
 
 ### Wyszukiwanie i filtry
 
@@ -174,9 +201,8 @@ interface FacilityChildrenResponse {
   pomija; obecny merge nie aktualizuje danych wcześniej otrzymanego `key`.
   Spójność stron przy zmianach danych wymaga osobnego ustalenia.
 
-Domyślne dane dev mają strony po 50 korzeni i po 1 dziecku. Mała strona dzieci służy
-pokazaniu kontynuacji. Duży scenariusz Storybooka ma 80 korzeni, 1000 dzieci pod jednym
-rodzicem i strony po 25 elementów. Żadna z tych wielkości nie jest jeszcze limitem BE.
+Symulator ma strony po 50 korzeni i po 1 dziecku. Mała strona dzieci służy
+pokazaniu kontynuacji. Żadna z tych wielkości nie jest jeszcze limitem BE.
 
 ### Dodatkowe pola pierwszej odpowiedzi korzeni
 
@@ -298,15 +324,13 @@ Zawierają wyłącznie dane syntetyczne, wraz z pełnym `data`, kwotami i metada
 - [Korzenie po wyszukaniu `Target`](examples/facilities/roots-search.json):
   1 dopasowanie na poziomie 6 oraz metadane przodków.
 
-Przycisk pobrania JSON w `/facilities` eksportuje oryginalną pierwszą odpowiedź
-korzeni dla bieżącego zapytania. Plik pozostaje płaską odpowiedzią transportową
-również po rozwinięciu tabeli; nie eksportuje całego scalonego cache.
+Te same odpowiedzi zwraca symulator na odpowiednie żądania z sekcji 3.
 
 ## 10. Co ustalić wspólnie przed podpięciem BE
 
 | Obszar                 | Ustalenie potrzebne do integracji                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Operacje               | Metody HTTP, adresy, kontekst klienta i mapowanie obecnych DTO na model BE.                                                          |
+| Operacje               | Metody HTTP, adresy z sekcji 3, kontekst klienta na stronie facility i mapowanie obecnych DTO na model BE.                           |
 | Tożsamość i hierarchia | Stabilne `key`, powtarzające się produkty, korzenie zaczynające od wyższych poziomów biznesowych.                                    |
 | Stronicowanie          | Rozmiary i maksima stron, kolejność rodzeństwa, ważność kursora, zachowanie przy zmianach danych i ewentualny token snapshotu.       |
 | Wyszukiwanie           | Dopasowania w niepobranych gałęziach, przodkowie jako kontekst, format i rozmiar metadanych ścieżek, trafienia za dalszymi stronami. |
@@ -321,8 +345,7 @@ również po rozwinięciu tabeli; nie eksportuje całego scalonego cache.
 - [Typy danych i odpowiedzi](../src/features/facilities/facilities.types.ts).
 - [Filtrowanie i przodkowie jako kontekst](../src/features/facilities/facilities.filters.ts).
 - [Operacje symulowanego serwisu](../src/dev/facilities/facilitiesPreview.service.ts).
-- [Transport asynchroniczny](../src/dev/facilities/facilitiesPreview.transport.ts).
-- [Adapter DTO i scalanie stron w cache](../src/dev/facilities/facilitiesPreview.api.ts).
-- [Sterowanie pobieraniem i „Rozwiń wszystko”](../src/dev/facilities/FacilitiesPreviewPage.tsx).
-- [ADR 0048 — kontrakt lazy loading](adr/0048-lazy-facilities-preview-data-contract.md).
-- [ADR 0050 — filtry grup i lazy loading](adr/0050-group-filters-keep-facilities-lazy.md).
+- [Symulator endpointów](../src/dev/api/simulatedApi.ts) i lista symulowanych adresów w [baseApi.ts](../src/api/baseApi.ts).
+- [Endpointy, adapter DTO i scalanie stron w cache](../src/features/facilities/facilities.api.ts).
+- [Sterowanie pobieraniem i „Rozwiń wszystko”](../src/features/facilities/CustomerFacilities.tsx).
+- [Strona facility i wykres](../src/routes/pages/FacilityPage.tsx).

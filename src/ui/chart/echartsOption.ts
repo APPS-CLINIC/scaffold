@@ -9,7 +9,7 @@ import {
   scrolls,
   seriesLayout,
 } from './chartModel';
-import type { ChartPalette, ChartProps } from './chartModel';
+import type { ChartImageOptions, ChartImageRequest, ChartPalette, ChartProps } from './chartModel';
 
 export type EChartsOptionInput = Pick<
   ChartProps,
@@ -157,5 +157,60 @@ export function buildEChartsOption(
         },
       ];
     }),
+  };
+}
+
+/** Room above the plot of an image for the names of the series, in pixels. */
+export const IMAGE_LEGEND_SPACE = 40;
+
+export type EChartsImageOptionInput = Pick<
+  ChartImageRequest,
+  'kind' | 'categories' | 'series' | 'formatValue' | 'unit'
+> &
+  Pick<ChartImageOptions, 'background' | 'legend'>;
+
+/**
+ * ECharts settings for an image of a chart: its columns without the tools and the scroll bar,
+ * on a white or transparent background, with the names of the drawn series and the unit above
+ * the plot when asked. The page shows those around the plot, outside the canvas.
+ */
+export function buildEChartsImageOption(
+  { kind, categories, series, formatValue, unit, background, legend }: EChartsImageOptionInput,
+  screenPalette: ChartPalette,
+): EChartsCoreOption {
+  // An SVG keeps the font inside a quoted style attribute, so a font name such as
+  // "Segoe UI" has to be quoted with single quotes there.
+  const palette = { ...screenPalette, fontFamily: screenPalette.fontFamily.replaceAll('"', "'") };
+  const option = buildEChartsOption(
+    { kind, categories, series, formatValue, showAll: true },
+    palette,
+    () => {},
+  );
+  const text = { color: palette.text, fontFamily: palette.fontFamily };
+  return {
+    ...option,
+    animation: false,
+    backgroundColor: background === 'white' ? '#ffffff' : 'transparent',
+    grid: { ...(option.grid as object), top: 16 + (legend ? IMAGE_LEGEND_SPACE : 0) },
+    ...(legend
+      ? {
+          legend: { left: 0, top: 4, itemGap: 16, selectedMode: false, textStyle: text },
+          yAxis: {
+            ...(option.yAxis as object),
+            ...(unit
+              ? {
+                  name: unit,
+                  nameGap: 12,
+                  nameTextStyle: {
+                    ...text,
+                    color: palette.muted,
+                    fontWeight: 'bold',
+                    align: 'left',
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
   };
 }

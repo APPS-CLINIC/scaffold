@@ -89,6 +89,7 @@ export function FacilityUsageChart({ number, currency, usage }: FacilityUsageCha
       unit={currency}
       columnTitles={columnTitles}
       formatAmount={formatAmount}
+      exportFileName={'facility-' + number}
     />
   );
 }

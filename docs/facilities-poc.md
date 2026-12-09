@@ -1,15 +1,14 @@
 # Facilities lazy preview — story 15006016
 
-Open **/facilities**, locally or on the shared environment: until the backend
-exists the preview is served in every build (see
-[ADR 0058](adr/0058-facilities-preview-at-facilities-in-every-build.md)). This page
-simulates a service using one flat synthetic catalogue. It sends no real
-Facilities HTTP requests. The customer Limits
-route is unchanged.
+Open a customer, then **Limity → Facilities**. The table calls the proposed
+Facilities HTTP endpoints; until the backend serves them, a simulated backend
+answers from one flat synthetic catalogue in every build (see "Simulated
+backend" below). A facility number opens the facility on its own page at
+**/facilities/{id}/{tab}**, without the customer's navigation.
 
 The DTOs below are the frontend proposal for backend discussion. They are not
-an agreed backend contract. The same DTO format is used by the simulation,
-the development table's data source and the downloadable JSON.
+an agreed backend contract. The same DTO format is used by the simulation and
+by the table's data layer.
 
 ## Transport and loaded view model
 
@@ -109,26 +108,21 @@ reuse useLoadingPhase (300 ms delay, 500 ms minimum visible interval).
 
 A pending child/root continuation adds placeholders at the requested location;
 already received siblings remain visible. Placeholder nodes never enter the
-transport DTO or downloaded JSON. See [ADR 0052](adr/0052-shared-pending-state-for-flat-and-tree-tables.md).
+transport DTO. See [ADR 0052](adr/0052-shared-pending-state-for-flat-and-tree-tables.md).
 
-## Downloaded JSON
+## Simulated backend
 
-Download example data produces **facilities-roots-response.json**. It is the
-initial root response for the current query, with hasChildren and childrenCount
-on every node. It remains a root-only transport response after expanding rows;
-no loaded children, loading flags, callbacks or React components are exported.
+The screens call the proposed HTTP endpoints (see
+[facilities-backend-contract.pl.md](facilities-backend-contract.pl.md), section 3).
+`apiFetch` in `src/api/baseApi.ts` answers the paths listed in `SIMULATED_PATHS`
+from `src/dev/api/simulatedApi.ts`, a lazily loaded chunk, and sends every other
+request to the network. The simulated tree pages take 500 ms and honour
+cancellation, like a fetch. Removing a path from the list sends its requests to
+the backend; nothing else changes.
 
-The original response is retained independently from the loaded cache
-projection. Tests capture the actual downloaded Blob and parse its JSON to
-verify this boundary, including after expanding the entire tree.
-
-The source catalogue is flat too. The complete forest used to evaluate the
+The source catalogue is flat. The complete forest used to evaluate the
 simulated service query is a derived service-side model, not another transport
 fixture or something sent to the table on entry.
-
-The asynchronous boundary is in `src/dev/facilities/facilitiesPreview.transport.ts`;
-the pure service functions remain separate. See
-[ADR 0049](adr/0049-asynchronous-facilities-preview-transport.md).
 
 ## Remaining backend/product decisions
 

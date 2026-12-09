@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { columnTop, seriesLayout } from './chartModel';
+import { columnTop, columnsInImage, seriesLayout } from './chartModel';
 import type { ChartKind, ChartPalette, ChartSeries } from './chartModel';
-import { buildEChartsOption } from './echartsOption';
+import { buildEChartsImageOption, buildEChartsOption } from './echartsOption';
 
 const palette: ChartPalette = {
   text: '#333333',
@@ -202,5 +202,68 @@ describe('buildEChartsOption', () => {
 
     expect(option(90, true).dataZoom).toEqual([]);
     expect(option(90, true).grid).toMatchObject({ top: 40, bottom: 8 });
+  });
+});
+
+describe('columnsInImage', () => {
+  const days = Array.from({ length: 90 }, (_, index) => String(index));
+  const long = series.map((item) => ({ ...item, values: days.map(Number) }));
+
+  it('holds the window in view while the plot scrolls, or every column', () => {
+    const view = columnsInImage(days, long, { first: 20, showAll: false }, 'view');
+    expect(view.categories).toEqual(days.slice(20, 80));
+    expect(view.series.map((item) => item.values.length)).toEqual([60, 60, 60]);
+    expect(view.series[0]?.values[0]).toBe(20);
+
+    expect(columnsInImage(days, long, { first: 20, showAll: false }, 'all').categories).toBe(days);
+    expect(columnsInImage(days, long, { first: 20, showAll: true }, 'view').categories).toBe(days);
+    expect(columnsInImage(categories, series, { first: 0, showAll: false }, 'view')).toEqual({
+      categories,
+      series,
+    });
+  });
+});
+
+describe('buildEChartsImageOption', () => {
+  const input = { kind: 'barLine' as const, categories, formatValue, unit: 'PLN' };
+
+  it('draws the plot without tools or scroll bar, with the legend and the unit above it', () => {
+    const option = buildEChartsImageOption(
+      { ...input, series: hide('used'), background: 'white', legend: true },
+      palette,
+    );
+    expect(option).toMatchObject({
+      animation: false,
+      backgroundColor: '#ffffff',
+      toolbox: { show: false },
+      dataZoom: [],
+      grid: { top: 56 },
+      legend: { selectedMode: false, textStyle: { color: '#333333', fontFamily: 'Arial' } },
+      yAxis: { type: 'value', name: 'PLN' },
+    });
+    expect((option.series as EChartsSeries[]).map((item) => item.id)).toEqual([
+      'granted',
+      'available',
+    ]);
+  });
+
+  it('quotes a font name so that it fits in the style attribute of an SVG', () => {
+    const option = buildEChartsImageOption(
+      { ...input, series, background: 'white', legend: true },
+      { ...palette, fontFamily: '"Segoe UI", Arial' },
+    );
+    expect(option.legend).toMatchObject({ textStyle: { fontFamily: "'Segoe UI', Arial" } });
+    expect(JSON.stringify(option)).not.toContain('\\"Segoe UI\\"');
+  });
+
+  it('leaves the legend and the unit out on a transparent background when asked', () => {
+    const option = buildEChartsImageOption(
+      { ...input, series, background: 'transparent', legend: false },
+      palette,
+    );
+    expect(option.backgroundColor).toBe('transparent');
+    expect(option.legend).toBeUndefined();
+    expect(option.grid).toMatchObject({ top: 16 });
+    expect((option.yAxis as { name?: string }).name).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as EChartsCore from 'echarts/core';
 import i18n from '@/i18n';
 import type { ChartProps, ChartSeries } from './chartModel';
@@ -16,6 +16,8 @@ const echarts = vi.hoisted(() => {
     setOption: vi.fn(),
     resize: vi.fn(),
     dispose: vi.fn(),
+    getDataURL: vi.fn(() => 'data:image/png;base64,AAAA'),
+    renderToSVGString: vi.fn(() => '<svg>chart</svg>'),
     getZr: () => ({ on: (name: string, handler: (typeof zr)[string]) => (zr[name] = handler) }),
     on: (name: string, handler: () => void) => (events[name] = handler),
     getOption(): { dataZoom: { startValue: number }[] } {
@@ -27,10 +29,12 @@ const echarts = vi.hoisted(() => {
   };
 });
 
+const { init } = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock('echarts/core', async (importOriginal) => ({
   ...(await importOriginal<typeof EChartsCore>()),
-  init: vi.fn(() => echarts),
+  init,
 }));
+init.mockImplementation(() => echarts);
 
 const { EChartsChart } = await import('./EChartsChart');
 
@@ -186,7 +190,10 @@ describe('ChartFrame', () => {
   it('shows sixty columns at a time, or all of them, and keeps the window until new columns come', async () => {
     const user = userEvent.setup();
     const days = Array.from({ length: 90 }, (_, index) => `Day ${index}`);
-    const long = series.map((item) => ({ ...item, values: days.map((_, index) => index % 5) }));
+    const long = series.map((item) => ({
+      ...item,
+      values: days.map((_, index) => (index % 5) + 1),
+    }));
     const { rerender } = render(
       <EChartsChart {...props({ categories: days, series: long, columnTitles: days })} />,
     );
@@ -236,5 +243,143 @@ describe('ChartFrame', () => {
     rerender(<EChartsChart {...props(details)} />);
     clickAt(60, 250);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('leaves a zero amount out of the details of a column', () => {
+    const withZero = [{ ...series[0]!, values: [1, 0, 3] }, series[1]!];
+    render(<EChartsChart {...props({ ...details, series: withZero })} />);
+
+    clickAt(160, 190);
+    const card = screen.getByRole('dialog', { name: '02.12.2026' });
+    expect(within(card).queryByText('Used')).not.toBeInTheDocument();
+    expect(within(card).getByText('Available')).toBeInTheDocument();
+  });
+});
+
+describe('Chart image', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  /** The anchors the chart clicks to save a file. */
+  function savedFiles() {
+    const files: { name: string; url: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      files.push({ name: this.download, url: this.href });
+    });
+    return files;
+  }
+
+  function lastImageOption() {
+    return echarts.setOption.mock.lastCall?.[0] as {
+      backgroundColor: string;
+      legend?: object;
+      toolbox: { show?: boolean };
+      dataZoom: object[];
+      xAxis: { data: string[] };
+      yAxis: { name?: string };
+      series: { id: string }[];
+    };
+  }
+
+  const dialog = () => screen.getByRole('dialog', { name: 'Download the chart' });
+
+  it('offers no image without a file name', () => {
+    render(<EChartsChart {...props()} />);
+    expect(screen.queryByRole('button', { name: 'Download (png, svg)' })).not.toBeInTheDocument();
+  });
+
+  it('saves the ticked series as the dialog asks and keeps the choice for the next image', async () => {
+    const user = userEvent.setup();
+    const files = savedFiles();
+    render(<EChartsChart {...props({ unit: 'PLN', exportFileName: 'facility-F-1' })} />);
+    await user.click(screen.getByRole('checkbox', { name: 'Used' }));
+
+    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    // Three columns fit, so there is no range to pick.
+    expect(within(dialog()).queryByRole('group', { name: 'Range' })).not.toBeInTheDocument();
+    expect(within(dialog()).getByRole('radio', { name: 'PNG' })).toBeChecked();
+    expect(within(dialog()).getByRole('radio', { name: 'White' })).toBeChecked();
+    expect(within(dialog()).getByRole('radio', { name: '2×' })).toBeChecked();
+    expect(within(dialog()).getByRole('checkbox', { name: 'Legend and unit' })).toBeChecked();
+
+    await user.click(within(dialog()).getByRole('button', { name: 'Download' }));
+    expect(init).toHaveBeenLastCalledWith(expect.any(HTMLDivElement), undefined, {
+      renderer: 'canvas',
+      width: 320,
+      height: 240 + 40,
+    });
+    expect(lastImageOption()).toMatchObject({
+      backgroundColor: '#ffffff',
+      legend: { selectedMode: false },
+      toolbox: { show: false },
+      dataZoom: [],
+      yAxis: { name: 'PLN' },
+    });
+    expect(lastImageOption().series.map((item) => item.id)).toEqual(['available']);
+    expect(echarts.getDataURL).toHaveBeenLastCalledWith({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: '#ffffff',
+    });
+    expect(files).toEqual([{ name: 'facility-F-1.png', url: 'data:image/png;base64,AAAA' }]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(within(dialog()).getByRole('radio', { name: 'SVG' }));
+    // An SVG has no pixels to choose.
+    expect(within(dialog()).getByRole('radio', { name: '3×' })).toBeDisabled();
+    await user.click(within(dialog()).getByRole('radio', { name: 'Transparent' }));
+    await user.click(within(dialog()).getByRole('checkbox', { name: 'Legend and unit' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Download' }));
+    expect(init).toHaveBeenLastCalledWith(null, undefined, {
+      renderer: 'svg',
+      ssr: true,
+      width: 320,
+      height: 240,
+    });
+    expect(lastImageOption().backgroundColor).toBe('transparent');
+    expect(lastImageOption().legend).toBeUndefined();
+    expect(lastImageOption().yAxis.name).toBeUndefined();
+    expect(files[1]).toEqual({
+      name: 'facility-F-1.svg',
+      url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg>chart</svg>'),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    expect(within(dialog()).getByRole('radio', { name: 'SVG' })).toBeChecked();
+    expect(within(dialog()).getByRole('radio', { name: 'Transparent' })).toBeChecked();
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('holds the columns in view or all of them, and stays open when the image fails', async () => {
+    const user = userEvent.setup();
+    const files = savedFiles();
+    const days = Array.from({ length: 90 }, (_, index) => `Day ${index}`);
+    const long = series.map((item) => ({ ...item, values: days.map(() => 1) }));
+    render(
+      <EChartsChart {...props({ categories: days, series: long, exportFileName: 'chart' })} />,
+    );
+    scrollTo(20);
+
+    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    expect(within(dialog()).getByRole('radio', { name: 'Visible part' })).toBeChecked();
+    await user.click(within(dialog()).getByRole('button', { name: 'Download' }));
+    expect(lastImageOption().xAxis.data).toEqual(days.slice(20, 80));
+
+    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(within(dialog()).getByRole('radio', { name: 'Whole chart' }));
+    echarts.getDataURL.mockImplementationOnce(() => {
+      throw new Error('No canvas');
+    });
+    await user.click(within(dialog()).getByRole('button', { name: 'Download' }));
+    expect(lastImageOption().xAxis.data).toEqual(days);
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent(
+      'The image could not be prepared. Try again.',
+    );
+    expect(files).toHaveLength(1);
   });
 });

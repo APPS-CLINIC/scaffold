@@ -1,9 +1,7 @@
+import type { ReactElement } from 'react';
 import { matchRoutes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  FACILITIES_PREVIEW_PATH,
-  facilityChartPath,
-} from '@/dev/facilities/facilitiesPreview.path';
+import { FACILITY_PATH, facilityPath } from '@/features/facilities/facilityPath';
 import { getNavigationContextDefaultItemPath, navigationManifest } from '@/routes/navigation';
 import { router } from './router';
 
@@ -14,38 +12,34 @@ describe('application router manifest integration', () => {
       .filter((section) => section.path !== '/')
       .map((section) => section.path);
     const routedSectionPaths = applicationRoute?.children
-      ?.filter(
-        (route) =>
-          route.path !== 'facilities/:facilityId?' && route.path !== 'facilities/:facilityId/chart',
-      )
       ?.map((route) => route.path)
       .filter((path): path is string => typeof path === 'string');
 
     expect(routedSectionPaths).toEqual(configuredSectionPaths);
   });
 
-  it('serves the Facilities preview at /facilities in every build', async () => {
-    expect(FACILITIES_PREVIEW_PATH).toBe('/facilities');
-    for (const path of [FACILITIES_PREVIEW_PATH, FACILITIES_PREVIEW_PATH + '/1006']) {
-      expect(matchRoutes(router.routes, path)?.at(-1)?.route.path).toBe('facilities/:facilityId?');
+  it('serves a facility on its own page, without the navigation, in every build', async () => {
+    expect(FACILITY_PATH).toBe('/facilities');
+    for (const path of [facilityPath('1006'), facilityPath('1006', 'chart')]) {
+      const matches = matchRoutes(router.routes, path);
+      expect(matches?.at(-1)?.route.path).toBe('facilities/:facilityId/*');
+      const layout = (matches?.[0]?.route as { element?: ReactElement<{ navigation?: boolean }> })
+        ?.element;
+      expect(layout?.props.navigation).toBe(false);
     }
-    for (const retired of ['/dev/facilities', '/customers/all/dev-facilities']) {
-      expect(matchRoutes(router.routes, retired)?.at(-1)?.route.path).not.toBe(
-        'facilities/:facilityId?',
-      );
+    // The list moved to the customer's limits, so the bare address is not a page any more.
+    for (const retired of [FACILITY_PATH, '/dev/facilities', '/customers/all/dev-facilities']) {
+      expect(matchRoutes(router.routes, retired)?.at(-1)?.route.path).toBe('*');
     }
-    expect(matchRoutes(router.routes, facilityChartPath('1006'))?.at(-1)?.route.path).toBe(
-      'facilities/:facilityId/chart',
-    );
     expect(navigationManifest.sections.map((section) => section.path)).not.toContain('/facilities');
 
     vi.stubEnv('DEV', false);
     vi.resetModules();
     try {
       const { router: productionRouter } = await import('./router');
-      expect(
-        matchRoutes(productionRouter.routes, FACILITIES_PREVIEW_PATH + '/1006')?.at(-1)?.route.path,
-      ).toBe('facilities/:facilityId?');
+      expect(matchRoutes(productionRouter.routes, facilityPath('1006'))?.at(-1)?.route.path).toBe(
+        'facilities/:facilityId/*',
+      );
       productionRouter.dispose();
     } finally {
       vi.unstubAllEnvs();

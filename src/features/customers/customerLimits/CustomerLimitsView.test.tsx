@@ -9,6 +9,13 @@ import { CUSTOMER_LIMITS_PARTS, type CustomerLimitsPart } from './customerLimits
 
 const [summary, fm, facilities] = CUSTOMER_LIMITS_PARTS;
 
+// The facilities have their own tests; here only their place and their customer count.
+vi.mock('@/features/facilities/CustomerFacilities', () => ({
+  CustomerFacilities: ({ customerId }: { customerId: string }) => (
+    <p>Facilities of the customer {customerId}</p>
+  ),
+}));
+
 /** The part menu, scoped so a tab is never confused with the heading of the shown part. */
 function menu() {
   return within(screen.getByRole('navigation', { name: 'Limit parts' }));
@@ -34,14 +41,15 @@ describe('CustomerLimitsView', () => {
     expect(within(section).getByRole('navigation', { name: 'Limit parts' })).toBeInTheDocument();
   });
 
-  it('offers the three parts in menu order and titles the one the URL selected', () => {
+  it('offers the three parts in menu order and titles the one the URL selected', async () => {
     renderView(facilities);
 
     for (const label of ['Limits - Summary', 'FM limits', 'Facilities']) {
       expect(menu().getByText(label)).toBeInTheDocument();
     }
     expect(screen.getByRole('heading', { level: 3, name: 'Facilities' })).toBeInTheDocument();
-    expect(screen.getByText(i18n.t('section.placeholder'))).toBeInTheDocument();
+    expect(await screen.findByText('Facilities of the customer 23997')).toBeInTheDocument();
+    expect(screen.queryByText(i18n.t('section.placeholder'))).not.toBeInTheDocument();
   });
 
   it('shows the FM limits in their part', async () => {

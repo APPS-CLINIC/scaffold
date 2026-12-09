@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Download } from 'ing-react-icons';
 import { cx } from '../cx';
-import { firstInView, seriesLayout } from './chartModel';
+import { useCustomIcon } from '../icon/useCustomIcon';
+import { ChartImageDialog } from './ChartImageDialog';
+import {
+  DEFAULT_CHART_IMAGE_OPTIONS,
+  columnsInImage,
+  firstInView,
+  scrolls,
+  seriesLayout,
+} from './chartModel';
 import type {
+  ChartImageExport,
+  ChartImageOptions,
   ChartKind,
   ChartProps,
   ChartSeries,
@@ -15,6 +26,8 @@ import type {
 export interface ChartFrameProps extends ChartProps {
   /** Draws the plot with one library. */
   plot: ComponentType<PlotProps>;
+  /** Draws the chart into an image with the same library. */
+  exportImage?: ChartImageExport;
 }
 
 interface OpenColumn {
@@ -24,6 +37,8 @@ interface OpenColumn {
 }
 
 const CARD_GAP = 12;
+/** An image is never narrower than this, in CSS pixels. */
+const MIN_IMAGE_WIDTH = 320;
 /** Between the bars and the outline around them. */
 const OUTLINE_GAP = 3;
 
@@ -70,9 +85,14 @@ export function ChartFrame({
   columnTitles,
   formatAmount = formatValue,
   filter,
+  exportFileName,
+  exportImage,
   className,
 }: ChartFrameProps) {
   const { t } = useTranslation();
+  const DownloadIcon = useCustomIcon(<Download />, { size: 'md', tone: 'neutral' });
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [imageOptions, setImageOptions] = useState(DEFAULT_CHART_IMAGE_OPTIONS);
   const titleId = useId();
   const area = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -142,36 +162,80 @@ export function ChartFrame({
       return next;
     });
 
+  // Only what the column holds: a hidden series or a zero amount is left out.
   const rows = hit
-    ? drawn.flatMap((item, index) =>
-        item.hidden ? [] : [{ item, index, value: item.values[hit.index] ?? 0 }],
-      )
+    ? drawn.flatMap((item, index) => {
+        const value = item.values[hit.index] ?? 0;
+        return item.hidden || value === 0 ? [] : [{ item, index, value }];
+      })
     : [];
+
+  // The image holds the series ticked on the page and the columns the dialog asks for.
+  const saveImage = async (options: ChartImageOptions) => {
+    if (!exportImage || !exportFileName) return;
+    const url = await exportImage({
+      kind,
+      ...columnsInImage(categories, drawn, view, options.columns),
+      formatValue,
+      unit,
+      width: Math.max(area.current?.clientWidth ?? 0, MIN_IMAGE_WIDTH),
+      height,
+      options,
+    });
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exportFileName + '.' + options.format;
+    anchor.click();
+    setImageOptions(options);
+    setImageDialogOpen(false);
+  };
 
   return (
     <div className={cx('w-full min-w-0', className)}>
-      <fieldset className="m-0 mb-2 min-w-0 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-[var(--text)]">
-          {t('common.chart.showOnChart')}
-        </legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {series.map((item, index) => (
-            <label
-              key={item.id}
-              className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm text-[var(--text)]"
-            >
-              <input
-                type="checkbox"
-                checked={!hidden.has(item.id)}
-                onChange={() => toggle(item.id)}
-                className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
-              />
-              <SeriesMarker kind={kind} series={series} index={index} />
-              {item.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-1 p-0 text-sm font-bold text-[var(--text)]">
+            {t('common.chart.showOnChart')}
+          </legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {series.map((item, index) => (
+              <label
+                key={item.id}
+                className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm text-[var(--text)]"
+              >
+                <input
+                  type="checkbox"
+                  checked={!hidden.has(item.id)}
+                  onChange={() => toggle(item.id)}
+                  className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
+                />
+                <SeriesMarker kind={kind} series={series} index={index} />
+                {item.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {exportImage && exportFileName ? (
+          <button
+            type="button"
+            onClick={() => setImageDialogOpen(true)}
+            className="group inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-sm text-sm text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+          >
+            <DownloadIcon />
+            <span className="underline group-hover:no-underline">
+              {t('common.chart.image.open')}
+            </span>
+          </button>
+        ) : null}
+      </div>
+      {imageDialogOpen ? (
+        <ChartImageDialog
+          initialOptions={imageOptions}
+          scrolling={scrolls(categories.length) && !view.showAll}
+          onSave={saveImage}
+          onCancel={() => setImageDialogOpen(false)}
+        />
+      ) : null}
       {unit ? <div className="mb-1 text-xs font-bold text-[var(--muted)]">{unit}</div> : null}
       <div ref={area} className="relative">
         <Plot

@@ -32,8 +32,28 @@ const API_ROOT_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/
 /** The API version every endpoint path is relative to. */
 const API_VERSION = 'v1';
 
+/**
+ * Paths the backend does not serve yet. In every build their requests are answered from
+ * simulated data, so the screens already call the real endpoints; once the backend serves a
+ * path, remove its line here.
+ */
+const SIMULATED_PATHS: readonly RegExp[] = [
+  /\/v1\/customers\/[^/]+\/facilities(\/|$)/,
+  /\/v1\/facilities\/[^/]+(\/usage)?$/,
+  /\/v1\/customers\/[^/]+\/fm-limits$/,
+];
+
+/** Sends a request to the backend, or answers it from simulated data if the backend lacks it. */
+export async function apiFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
+  const request = input instanceof Request ? input : new Request(input, init);
+  const { pathname } = new URL(request.url);
+  if (!SIMULATED_PATHS.some((path) => path.test(pathname))) return fetch(request);
+  const { answerSimulatedRequest } = await import('@/dev/api/simulatedApi');
+  return answerSimulatedRequest(request);
+}
+
 // Add `prepareHeaders` here to attach auth tokens once you wire auth.
-const createBaseQuery = (baseUrl: string) => fetchBaseQuery({ baseUrl });
+const createBaseQuery = (baseUrl: string) => fetchBaseQuery({ baseUrl, fetchFn: apiFetch });
 
 /** Reaches the few endpoints outside the versioned API, such as `GET /api/dictionaries`. */
 export const apiRootBaseQuery = createBaseQuery(API_ROOT_URL);

@@ -1,8 +1,7 @@
-import { subDays } from 'date-fns/subDays';
-import type { FacilityRow, FacilityUsage } from '@/features/facilities';
-
-/** The daily range the chart shows: a year, ending yesterday. */
-export const FACILITY_USAGE_DAYS = 365;
+import { addDays } from 'date-fns/addDays';
+import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
+import { format } from 'date-fns/format';
+import type { FacilityRow, FacilityUsageResponse } from '@/features/facilities';
 
 /** The same numbers for the same facility on every call. */
 function seededRandom(seed: string): () => number {
@@ -14,32 +13,29 @@ function seededRandom(seed: string): () => number {
 }
 
 /**
- * Simulated daily use of a facility's limit, ending on `lastDay`. The limit reaches the
- * facility's granted amount in the last third of the range; use sometimes goes above it.
+ * Simulated daily use of a facility's limit from `from` to `to`, both included. The limit
+ * reaches the facility's granted amount in the last third of the range; use sometimes goes
+ * above it.
  */
-export function buildFacilityUsage(
+export function buildFacilityUsageResponse(
   facility: FacilityRow,
-  lastDay: Date,
-  count = FACILITY_USAGE_DAYS,
-): FacilityUsage {
+  from: Date,
+  to: Date,
+): FacilityUsageResponse {
   const random = seededRandom(facility.id);
   const grantedNow = facility.amounts.original.grantedMinor / 100;
-  const days = Array.from({ length: count }, (_, index) => subDays(lastDay, count - 1 - index));
-  const usage = {
-    days,
-    granted: [] as number[],
-    used: [] as number[],
-    available: [] as number[],
-    exceeded: [] as number[],
-  };
-  days.forEach((_, index) => {
+  const count = differenceInCalendarDays(to, from) + 1;
+  const days = Array.from({ length: count }, (_, index) => {
     const granted = index < (count * 2) / 3 ? Math.round((grantedNow * 5) / 6) : grantedNow;
     const demand = granted * (0.6 + 0.3 * Math.sin(index / 4) + 0.25 * random());
     const used = Math.round(Math.min(demand, granted));
-    usage.granted.push(granted);
-    usage.used.push(used);
-    usage.available.push(granted - used);
-    usage.exceeded.push(Math.round(Math.max(demand - granted, 0)));
+    return {
+      date: format(addDays(from, index), 'yyyy-MM-dd'),
+      grantedMinor: granted * 100,
+      usedMinor: used * 100,
+      availableMinor: (granted - used) * 100,
+      exceededMinor: Math.round(Math.max(demand - granted, 0)) * 100,
+    };
   });
-  return usage;
+  return { currency: facility.contractCurrency, days };
 }

@@ -6,11 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UrlStateSync } from '@/features/urlState/UrlStateSync';
 import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
-import { FacilitiesPreviewPage } from './FacilitiesPreviewPage';
+import { SIMULATED_TREE_DELAY_MS } from '@/dev/api/simulatedApi';
+import { CustomerFacilities } from './CustomerFacilities';
 import type { AppStore } from '@/app/store';
-import type { FacilityRootsResponse } from '@/features/facilities';
-import { FACILITIES_PREVIEW_PATH } from './facilitiesPreview.path';
-import { FACILITIES_PREVIEW_DELAY_MS } from './facilitiesPreview.transport';
+import { facilityPath } from './facilityPath';
 
 const appendToHead = document.head.appendChild.bind(document.head);
 beforeEach(async () => {
@@ -23,18 +22,22 @@ beforeEach(async () => {
 
 function LocationProbe() {
   const location = useLocation();
-  return <output aria-label="Preview URL">{location.pathname + location.search}</output>;
+  return <output aria-label="URL">{location.pathname + location.search}</output>;
 }
 
-function renderPreview(path = FACILITIES_PREVIEW_PATH) {
+/** The customer's facilities, in the limits section. */
+const LIMITS_PATH = '/customers/23997/limits/facilities';
+
+function renderFacilities(path = LIMITS_PATH) {
   return renderWithProviders(
     <>
       <UrlStateSync />
       <Routes>
         <Route
-          path={FACILITIES_PREVIEW_PATH + '/:facilityId?'}
-          element={<FacilitiesPreviewPage />}
+          path="/customers/:id/limits/facilities"
+          element={<CustomerFacilities customerId="23997" />}
         />
+        <Route path="/facilities/:facilityId/*" element={<h1>Facility page</h1>} />
       </Routes>
       <LocationProbe />
     </>,
@@ -43,7 +46,7 @@ function renderPreview(path = FACILITIES_PREVIEW_PATH) {
 }
 async function advance(pages = 2) {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(pages * FACILITIES_PREVIEW_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(pages * SIMULATED_TREE_DELAY_MS);
   });
 }
 type User = ReturnType<typeof userWithFakeTimers>;
@@ -77,10 +80,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Facilities development preview', () => {
+describe('Customer facilities', () => {
   it('uses the generic table pending pattern and keeps the same grid after the response', async () => {
     userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     const grid = screen.getByRole('treegrid', { name: 'Facilities' });
     expect(grid).toHaveAttribute('aria-busy', 'true');
     expect(within(grid).getAllByRole('columnheader').length).toBeGreaterThan(0);
@@ -96,7 +99,7 @@ describe('Facilities development preview', () => {
   });
   it('keeps the toolbar during subsequent requests and delays the loading indicator', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     await advance();
     const grid = screen.getByRole('treegrid', { name: 'Facilities' });
     await user.click(screen.getByRole('button', { name: 'Lending (inc. TFS) (8)' }));
@@ -112,7 +115,7 @@ describe('Facilities development preview', () => {
   });
   it('keeps All and Lending lazy and requests children only after an explicit expansion', async () => {
     const user = userWithFakeTimers();
-    const { store } = renderPreview();
+    const { store } = renderFacilities();
     await advance();
 
     // Choosing a group loads only roots: no branch opens and no child page is requested.
@@ -125,7 +128,7 @@ describe('Facilities development preview', () => {
     );
     expect(
       Object.values(store.getState().api.queries).filter(
-        (request) => request?.endpointName === 'getFacilityPreviewChildren',
+        (request) => request?.endpointName === 'getFacilityChildren',
       ),
     ).toHaveLength(0);
 
@@ -148,11 +151,10 @@ describe('Facilities development preview', () => {
 
   it('loads only the direct children of the expanded branch', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
 
-    // Before the roots arrive there are no rows and nothing to download.
+    // Before the roots arrive there are no rows.
     expect(screen.queryByRole('link', { name: 'F-1001' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Download example data (.json)' })).toBeDisabled();
     await advance();
     expect(screen.getByRole('link', { name: 'F-1001' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'F-1002' })).not.toBeInTheDocument();
@@ -173,7 +175,7 @@ describe('Facilities development preview', () => {
 
   it('loads the next child page without removing the children already shown', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     await advance();
 
     // Load the first child page of F-1003.
@@ -193,7 +195,7 @@ describe('Facilities development preview', () => {
 
   it('reuses loaded children after collapse and after a currency change', async () => {
     const user = userWithFakeTimers();
-    const { store } = renderPreview();
+    const { store } = renderFacilities();
     await openBothChildPagesOfF1003(user);
     const requests = requestIds(store);
 
@@ -221,7 +223,7 @@ describe('Facilities development preview', () => {
   it('reveals search matches from every child page of the matching branches', async () => {
     userWithFakeTimers();
     // F-1001 … F-1007 all match. F-1003 has two child pages: F-1004, then F-1007.
-    renderPreview(FACILITIES_PREVIEW_PATH + '?q=F-100');
+    renderFacilities(LIMITS_PATH + '?q=F-100');
 
     // One page per step: the roots, then the child pages along the path.
     for (let page = 0; page < 10; page++) await advance(1);
@@ -235,7 +237,7 @@ describe('Facilities development preview', () => {
 
   it('fetches all descendant pages only when expand all is requested', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     await advance();
     expect(screen.queryByRole('link', { name: 'F-1006' })).not.toBeInTheDocument();
 
@@ -259,7 +261,7 @@ describe('Facilities development preview', () => {
 
   it('cancels the current expand-all request without adding children or showing an error', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     await advance();
 
     // Cancel while the first child page is still loading.
@@ -280,53 +282,9 @@ describe('Facilities development preview', () => {
     expect(screen.getByRole('link', { name: 'F-1002' })).toBeInTheDocument();
   });
 
-  it('downloads the actual roots response with child metadata, never the cached expanded tree', async () => {
-    const user = userWithFakeTimers();
-    const blobs: Blob[] = [];
-    class DownloadUrl extends URL {
-      static override createObjectURL(blob: Blob) {
-        blobs.push(blob);
-        return 'blob:example';
-      }
-      static override revokeObjectURL() {}
-    }
-    vi.stubGlobal('URL', DownloadUrl);
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    renderPreview();
-    await advance();
-    await screen.findByRole('link', { name: 'F-1001' });
-    await user.click(screen.getByRole('switch', { name: 'Expand all' }));
-    await advance(8);
-    await screen.findByRole('link', { name: 'F-1006' });
-    await user.click(screen.getByRole('button', { name: 'Download example data (.json)' }));
-    const blob = blobs[0];
-    expect(blob).toBeDefined();
-    if (!blob) throw new Error('Expected a downloaded Blob');
-    const reading = new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsText(blob);
-    });
-    await advance();
-    const text = await reading;
-    const response = JSON.parse(text) as FacilityRootsResponse;
-    expect(response.parentKey).toBeNull();
-    expect(response.nodes).toHaveLength(6);
-    expect(response.nodes[0]).toMatchObject({
-      key: 'lending-1',
-      parentKey: null,
-      hasChildren: true,
-      childrenCount: 1,
-    });
-    expect(
-      response.nodes.every((node) => !('children' in node) && !('childrenState' in node)),
-    ).toBe(true);
-    expect(response.nodes.some((node) => node.data.id === '1006')).toBe(false);
-  });
   it('loads the pages needed to open the chosen facility level, including level five', async () => {
     const user = userWithFakeTimers();
-    renderPreview();
+    renderFacilities();
     await advance();
     const levels = await screen.findByRole('group', { name: 'Facility level' });
     const chip = (name: string) => within(levels).getByRole('button', { name });
@@ -342,27 +300,34 @@ describe('Facilities development preview', () => {
     await advance(10);
     expect(screen.getByRole('link', { name: 'F-1006' })).toBeInTheDocument();
     expect(chip('1, 2, 3, 4, 5, 6')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('status', { name: 'Preview URL' })).not.toHaveTextContent('maxLevel');
+    expect(screen.getByRole('status', { name: 'URL' })).not.toHaveTextContent('maxLevel');
   });
-  it('opens an example facility by a real link and preserves its query when the dialog closes', async () => {
+  it('opens a facility on its own page by a real link', async () => {
     const user = userWithFakeTimers();
-    renderPreview(FACILITIES_PREVIEW_PATH + '?q=Target');
+    renderFacilities(LIMITS_PATH + '?q=Target');
     await advance(8);
 
     const link = await screen.findByRole('link', { name: 'F-1006' });
-    expect(link).toHaveAttribute('href', FACILITIES_PREVIEW_PATH + '/1006?q=Target');
+    expect(link).toHaveAttribute('href', facilityPath('1006'));
     await user.click(link);
-    const dialog = screen.getByRole('dialog', { name: 'Facility F-1006' });
-    expect(within(dialog).getByText('Target facility at level six')).toBeInTheDocument();
-    expect(within(dialog).getByText('6')).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('link', { name: i18n.t('facilities.chart.open') }),
-    ).toHaveAttribute('href', FACILITIES_PREVIEW_PATH + '/1006/chart?q=Target');
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Preview URL' })).toHaveTextContent(
-      FACILITIES_PREVIEW_PATH + '?q=Target',
+    expect(screen.getByRole('heading', { level: 1, name: 'Facility page' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(facilityPath('1006'));
+  });
+
+  it('opens the facility page on the tab that holds what an indicator lists', async () => {
+    const user = userWithFakeTimers();
+    renderFacilities(LIMITS_PATH + '?q=Target');
+    await advance(8);
+
+    await user.click(
+      within(rowOf('F-1006')).getByRole('button', { name: 'Credit accounts — facility F-1006' }),
     );
-    expect(screen.getByRole('link', { name: 'F-1006' })).toBeInTheDocument();
+    const panel = screen.getByRole('dialog', { name: 'Credit accounts — facility F-1006' });
+    expect(within(panel).getByText('Example account 001')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Show details' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Facility page' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(
+      facilityPath('1006', 'credit-accounts'),
+    );
   });
 });

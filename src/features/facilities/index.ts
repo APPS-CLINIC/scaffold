@@ -17,9 +17,13 @@ export type {
   FacilityNode,
   FacilityNodeDto,
   FacilityChildrenResponse,
+  FacilityDetailsResponse,
+  FacilityQuery,
   FacilityRootsResponse,
   FacilityQueryMetadata,
   FacilityRow,
   FacilitySnapshot,
   FacilityUsage,
+  FacilityUsageDayDto,
+  FacilityUsageResponse,
 } from './facilities.types';

@@ -29,6 +29,8 @@ export const DEFAULT_CUSTOMER_LIMITS_PART = CUSTOMER_LIMITS_PARTS[0];
 
 export const CUSTOMER_FM_LIMITS_PART = CUSTOMER_LIMITS_PARTS[1];
 
+export const CUSTOMER_FACILITIES_PART = CUSTOMER_LIMITS_PARTS[2];
+
 export function findCustomerLimitsPart(segment: string): CustomerLimitsPart | undefined {
   return CUSTOMER_LIMITS_PARTS.find((part) => part.segment === segment);
 }

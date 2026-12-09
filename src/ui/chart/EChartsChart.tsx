@@ -15,8 +15,8 @@ import {
   readChartPalette,
   scrolls,
 } from './chartModel';
-import type { ChartProps, ColumnHit, PlotProps } from './chartModel';
-import { buildEChartsOption } from './echartsOption';
+import type { ChartImageExport, ChartProps, ColumnHit, PlotProps } from './chartModel';
+import { IMAGE_LEGEND_SPACE, buildEChartsImageOption, buildEChartsOption } from './echartsOption';
 
 // Only the parts these charts draw, so the rest of ECharts stays out of the bundle.
 registerChartParts([
@@ -125,7 +125,38 @@ function EChartsPlot(props: PlotProps) {
   );
 }
 
+/**
+ * Draws the chart once more, apart from the page, into a PNG or an SVG. The SVG renderer and the
+ * legend load with the first image, so the chart on the page does not carry them.
+ */
+const exportEChartsImage: ChartImageExport = async ({ width, height, options, ...chart }) => {
+  const { SVGRenderer } = await import('echarts/renderers');
+  const { LegendComponent } = await import('echarts/components');
+  registerChartParts([SVGRenderer, LegendComponent]);
+  const option = buildEChartsImageOption(
+    { ...chart, background: options.background, legend: options.legend },
+    readChartPalette(),
+  );
+  const size = { width, height: height + (options.legend ? IMAGE_LEGEND_SPACE : 0) };
+  const instance =
+    options.format === 'svg'
+      ? init(null, undefined, { renderer: 'svg', ssr: true, ...size })
+      : init(document.createElement('div'), undefined, { renderer: 'canvas', ...size });
+  try {
+    instance.setOption(option);
+    return options.format === 'svg'
+      ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(instance.renderToSVGString())
+      : instance.getDataURL({
+          type: 'png',
+          pixelRatio: options.pixelRatio,
+          backgroundColor: options.background === 'white' ? '#ffffff' : 'transparent',
+        });
+  } finally {
+    instance.dispose();
+  }
+};
+
 /** A chart drawn with Apache ECharts. */
 export function EChartsChart(props: ChartProps) {
-  return <ChartFrame {...props} plot={EChartsPlot} />;
+  return <ChartFrame {...props} plot={EChartsPlot} exportImage={exportEChartsImage} />;
 }
