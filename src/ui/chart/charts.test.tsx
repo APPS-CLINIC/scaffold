@@ -29,12 +29,12 @@ const echarts = vi.hoisted(() => {
   };
 });
 
-const { init } = vi.hoisted(() => ({ init: vi.fn() }));
+// The fake chart is given with the mock itself, so it stays when mocks are reset between tests.
+const { init } = vi.hoisted(() => ({ init: vi.fn(() => echarts) }));
 vi.mock('echarts/core', async (importOriginal) => ({
   ...(await importOriginal<typeof EChartsCore>()),
   init,
 }));
-init.mockImplementation(() => echarts);
 
 const { EChartsChart } = await import('./EChartsChart');
 
