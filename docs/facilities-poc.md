@@ -4,7 +4,10 @@ Open a customer, then **Limity → Facilities**. The table calls the proposed
 Facilities HTTP endpoints; until the backend serves them, a simulated backend
 answers from one flat synthetic catalogue in every build (see "Simulated
 backend" below). A facility number opens the facility on its own page at
-**/facilities/{id}/{tab}**, without the customer's navigation.
+**/customers/{customerId}/facilities/{id}/{tab}**, without the customer's
+navigation, with a "Wróć do: Klient" link back to the customer's facilities. Its
+"Wykres" tab draws the last 31 days by default, any days within the last 365 on
+request, with the average and the highest utilization above the chart.
 
 The DTOs below are the frontend proposal for backend discussion. They are not
 an agreed backend contract. The same DTO format is used by the simulation and

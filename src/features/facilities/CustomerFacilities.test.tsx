@@ -37,7 +37,10 @@ function renderFacilities(path = LIMITS_PATH) {
           path="/customers/:id/limits/facilities"
           element={<CustomerFacilities customerId="23997" />}
         />
-        <Route path="/facilities/:facilityId/*" element={<h1>Facility page</h1>} />
+        <Route
+          path="/customers/:customerId/facilities/:facilityId/*"
+          element={<h1>Facility page</h1>}
+        />
       </Routes>
       <LocationProbe />
     </>,
@@ -216,7 +219,7 @@ describe('Customer facilities', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(screen.getByRole('link', { name: 'F-1007' })).toBeVisible();
-    expect(within(rowOf('F-1004')).getByText('€100,000.00')).toBeInTheDocument();
+    expect(within(rowOf('F-1004')).getByText('EUR 100,000.00')).toBeInTheDocument();
     expect(requestIds(store)).toEqual(requests);
   });
 
@@ -308,10 +311,12 @@ describe('Customer facilities', () => {
     await advance(8);
 
     const link = await screen.findByRole('link', { name: 'F-1006' });
-    expect(link).toHaveAttribute('href', facilityPath('1006'));
+    expect(link).toHaveAttribute('href', facilityPath('23997', '1006'));
     await user.click(link);
     expect(screen.getByRole('heading', { level: 1, name: 'Facility page' })).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(facilityPath('1006'));
+    expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(
+      facilityPath('23997', '1006'),
+    );
   });
 
   it('opens the facility page on the tab that holds what an indicator lists', async () => {
@@ -327,7 +332,7 @@ describe('Customer facilities', () => {
     await user.click(within(panel).getByRole('button', { name: 'Show details' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Facility page' })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'URL' })).toHaveTextContent(
-      facilityPath('1006', 'credit-accounts'),
+      facilityPath('23997', '1006', 'credit-accounts'),
     );
   });
 });

@@ -128,6 +128,13 @@ export function FacilitiesView({
     includesFacilityGroup(summary.group, result.filters.group),
   );
   const summary = sumFacilitySummaries(selectedSummaries, summaryCurrency);
+  // "Summary · Lending · TFS": the groups summed, all of them while none is chosen.
+  const summaryTitle = [
+    t('facilities.summary.title'),
+    ...FACILITY_GROUPS.filter(
+      (group) => result.filters.group.length === 0 || result.filters.group.includes(group),
+    ).map((group) => t(FACILITY_GROUP_LABELS[group])),
+  ].join(' · ');
   const groupCounts =
     snapshot.view?.groupCounts ??
     Object.fromEntries(
@@ -189,14 +196,12 @@ export function FacilitiesView({
               </FacilityChip>
             ))}
           </div>
-          <section
-            aria-label={t('facilities.summary.title')}
-            className="mb-6 rounded bg-[var(--surface-muted)] p-4"
-          >
-            <h4 className="mb-3 mt-0 text-base font-bold">{t('facilities.summary.title')}</h4>
+          <section aria-label={summaryTitle} className="mb-6">
+            <h4 className="mb-3 mt-0 text-base font-bold">{summaryTitle}</h4>
+            {/* The same tiles as the chart's utilization above its plot. */}
             <dl className="m-0 grid gap-4 sm:grid-cols-3">
               {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
-                <div key={field}>
+                <div key={field} className="rounded bg-[var(--surface-muted)] px-4 py-3">
                   <dt className="text-sm text-[var(--muted)]">{t(AMOUNT_LABELS[field])}</dt>
                   <dd className="m-0 mt-1 font-bold tabular-nums">
                     {formatFacilityAmount(summary[field], summary.currency, locale)}

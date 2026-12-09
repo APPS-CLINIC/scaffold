@@ -28,9 +28,6 @@ import { facilityPath } from './facilityPath';
 
 const EMPTY_SNAPSHOT: FacilitySnapshot = { asOf: '', nodes: [], summaries: [] };
 
-/** A facility's number opens its own page, without the customer's navigation. */
-const getFacilityHref = (facility: FacilityRow) => facilityPath(facility.id);
-
 /** The tab of the facility page that holds what an indicator lists; the rest are in its details. */
 const INDICATOR_TABS: Partial<Record<FacilityIndicator, string>> = {
   creditAccounts: 'credit-accounts',
@@ -175,7 +172,7 @@ export interface CustomerFacilitiesProps {
   customerId: string;
 }
 
-/** The customer's facilities as a tree; a facility opens on its own page. */
+/** The customer's facilities as a tree; a facility opens on its own page, for this customer. */
 export function CustomerFacilities({ customerId }: CustomerFacilitiesProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -190,11 +187,15 @@ export function CustomerFacilities({ customerId }: CustomerFacilitiesProps) {
     loadMoreRoots,
     expandToLevel,
   } = useCustomerFacilities(customerId);
-  // A stable callback keeps the view's memoised table config, so cells are not rebuilt per render.
+  // Stable callbacks keep the view's memoised table config, so cells are not rebuilt per render.
+  const getFacilityHref = useCallback(
+    (facility: FacilityRow) => facilityPath(customerId, facility.id),
+    [customerId],
+  );
   const openRelated = useCallback(
     (facility: FacilityRow, indicator: FacilityIndicator) =>
-      navigate(facilityPath(facility.id, INDICATOR_TABS[indicator] ?? 'details')),
-    [navigate],
+      navigate(facilityPath(customerId, facility.id, INDICATOR_TABS[indicator] ?? 'details')),
+    [customerId, navigate],
   );
 
   return (

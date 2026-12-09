@@ -75,9 +75,10 @@ wystąpienia w hierarchii, a nie identyfikatorem produktu `data.id`, dlatego dzi
 są pod adresem klienta, a nie pod `/facilities/{facilityId}`. Klucz jest kodowany
 jak segment ścieżki (`encodeURIComponent`).
 
-Strona facility ma adres `/facilities/{facilityId}/{zakładka}` bez klienta, dlatego
-karta i wykres są pod `/api/v1/facilities/{facilityId}`. Jeśli BE potrzebuje
-kontekstu klienta, trzeba go dodać do adresu strony albo do żądania.
+Strona facility ma adres `/customers/{customerId}/facilities/{facilityId}/{zakładka}`:
+otwiera się z facilities klienta, a link „Wróć do: Klient” prowadzi z powrotem do
+nich. Karta i wykres są pod `/api/v1/facilities/{facilityId}`. Strona zna klienta,
+więc mogą też być pod adresem klienta, jeśli BE tak woli (sekcja 10).
 
 W żądaniach tej tabeli używamy `q` i `filters`. Każda wartość filtra jest osobnym
 parametrem o nazwie filtra (`group=LENDING&group=TFS`, `expiryDate.from=2026-01-01`);
@@ -98,11 +99,19 @@ Inne błędy pokazują komunikat z ponowieniem.
 
 ### Wykres: `FacilityUsageResponse`
 
-`from` i `to` to dni kalendarzowe włącznie. FE prosi o 365 dni kończących się
-wczoraj. Odpowiedź ma `currency` (waluta umowy facility) i `days`: jeden wpis na
+`from` i `to` to dni kalendarzowe włącznie. FE prosi najpierw o 31 dni kończących
+się wczoraj. Użytkownik wybiera inne dni (od, do, „Pokaż dane”), najdalej 365 dni
+wstecz od wczoraj; FE nie wysyła zakresu spoza tych granic. Odpowiedź ma `currency` (waluta umowy facility) i `days`: jeden wpis na
 każdy dzień zakresu, od najstarszego, z polami `date` (`YYYY-MM-DD`),
 `grantedMinor`, `usedMinor`, `availableMinor` i `exceededMinor` (nadwyżka ponad
 limit przyznany), w jednostkach podrzędnych waluty. Niepoprawny zakres to `400`.
+
+Kafelki nad wykresem FE liczy z `days`, bez osobnego pola w odpowiedzi:
+„Średnie wykorzystanie” to średnia z dni, „Maksymalne wykorzystanie” to największa
+wartość. Wykorzystanie dnia to dziś `usedMinor + exceededMinor`, czyli z nadwyżką
+ponad limit; tę definicję trzeba potwierdzić (sekcja 10). Przyciski „Dane
+miesięczne” i „Dane roczne” są widoczne, ale nieaktywne: te dane to osobne zadanie
+i żądanie nie ma dla nich parametru.
 
 ### Wyszukiwanie i filtry
 
@@ -330,7 +339,8 @@ Te same odpowiedzi zwraca symulator na odpowiednie żądania z sekcji 3.
 
 | Obszar                 | Ustalenie potrzebne do integracji                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Operacje               | Metody HTTP, adresy z sekcji 3, kontekst klienta na stronie facility i mapowanie obecnych DTO na model BE.                           |
+| Operacje               | Metody HTTP, adresy z sekcji 3, karta i wykres pod adresem facility czy klienta, mapowanie obecnych DTO na model BE.                 |
+| Wykres                 | Czy wykorzystanie dnia w kafelkach obejmuje nadwyżkę ponad limit; dane miesięczne i roczne (osobne zadanie).                         |
 | Tożsamość i hierarchia | Stabilne `key`, powtarzające się produkty, korzenie zaczynające od wyższych poziomów biznesowych.                                    |
 | Stronicowanie          | Rozmiary i maksima stron, kolejność rodzeństwa, ważność kursora, zachowanie przy zmianach danych i ewentualny token snapshotu.       |
 | Wyszukiwanie           | Dopasowania w niepobranych gałęziach, przodkowie jako kontekst, format i rozmiar metadanych ścieżek, trafienia za dalszymi stronami. |

@@ -42,13 +42,14 @@ export const router = createBrowserRouter([
         })),
     ],
   },
-  // A facility opens on its own, without the side menu and the tabs in the header. The path
-  // repeats FACILITY_PATH, so this file loads none of the facilities code before a visit.
+  // A facility opens on its own, without the side menu and the tabs in the header, under the
+  // customer it was opened from. The path repeats facilityPath(), so this file loads none of the
+  // facilities code before a visit; it outranks the customer's own routes.
   {
     element: <RootLayout navigation={false} />,
     children: [
       {
-        path: 'facilities/:facilityId/*',
+        path: 'customers/:customerId/facilities/:facilityId/*',
         caseSensitive: true,
         lazy: async () => {
           const { FacilityPage } = await import('./pages/FacilityPage');
