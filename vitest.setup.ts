@@ -11,11 +11,17 @@ afterEach(() => {
 Element.prototype.scrollIntoView = function scrollIntoView() {};
 
 // The app requests paths relative to the page, as a browser resolves them; Node's Request needs
-// an absolute URL, so tests resolve them against the jsdom page.
+// an absolute URL, so tests resolve them against the jsdom page. Node's Request may also refuse
+// the page's AbortSignal, so the request is built without it and carries it as its own signal.
 const PageRequest = globalThis.Request;
 globalThis.Request = class extends PageRequest {
   constructor(input: RequestInfo | URL, init?: RequestInit) {
-    super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    const signal = init?.signal;
+    super(
+      typeof input === 'string' ? new URL(input, window.location.href) : input,
+      signal ? { ...init, signal: undefined } : init,
+    );
+    if (signal) Object.defineProperty(this, 'signal', { value: signal });
   }
 } as typeof Request;
 
