@@ -15,7 +15,8 @@ Two libraries were tried on the same data behind the same props in `src/ui/chart
 
 ## Decision
 
-We draw charts with **Apache ECharts**, behind `src/ui/chart`, imported as `@/ui/chart`.
+We draw charts with **Apache ECharts**, behind `src/ui/chart`, exported from `@/ui` as `Chart`,
+which loads the library with the first chart drawn.
 
 1. **Scrolling is built in.** ECharts has a slider (`dataZoom`) that moves a window of 60 columns.
    Chart.js has no scroll bar: we would write one ourselves and move the axis range on every
@@ -47,7 +48,7 @@ We draw charts with **Apache ECharts**, behind `src/ui/chart`, imported as `@/ui
   wrapper is tested with ECharts mocked. The look is checked in the browser.
 - A canvas is not readable by a screen reader, and the scroll bar and the toolbox icons cannot be
   reached with the keyboard. Each chart is an image with a name.
-- Feature code depends only on the props of `@/ui/chart`, not on ECharts.
+- Feature code depends only on `Chart` and its props from `@/ui`, not on ECharts.
 
 ## Alternatives considered
 
