@@ -1,4 +1,6 @@
 export { FacilitiesView, type FacilitiesViewProps } from './FacilitiesView';
+export { FacilityCard } from './FacilityCard';
+export { LoadFailed } from './LoadFailed';
 export { facilityQueryKey } from './facilities.filters';
 export {
   FACILITY_LOAD_STATE,

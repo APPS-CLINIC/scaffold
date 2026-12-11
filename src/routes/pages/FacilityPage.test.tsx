@@ -4,7 +4,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UrlStateSync } from '@/features/urlState/UrlStateSync';
 import i18n from '@/i18n';
-import type { ChartProps } from '@/ui/chart';
+import type { ChartProps } from '@/ui';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { getFacilityPreviewDetails } from '@/dev/facilities/facilitiesPreview.service';
 import { buildFacilityUsageResponse } from '@/dev/facilities/facilityUsage.fixture';
@@ -13,7 +13,7 @@ import { customerFacilitiesPath, facilityPath } from '@/features/facilities/faci
 import { FacilityPage } from './FacilityPage';
 
 // jsdom has no canvas: the chart shows what it was given.
-vi.mock('@/ui/chart', () => ({
+vi.mock('@/ui/chart/EChartsChart', () => ({
   EChartsChart: ({
     kind,
     categories,
@@ -190,6 +190,8 @@ describe('FacilityPage', () => {
     try {
       renderFacility(pageOf('details'));
       await user.click(await within(await findTabs()).findByRole('button', { name: 'Wykres' }));
+      // The tab loads when it opens and counts its days from then.
+      await screen.findByRole('heading', { level: 4, name: 'F-1006' });
     } finally {
       vi.useRealTimers();
     }

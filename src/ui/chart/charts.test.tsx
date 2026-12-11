@@ -37,6 +37,7 @@ vi.mock('echarts/core', async (importOriginal) => ({
 }));
 
 const { EChartsChart } = await import('./EChartsChart');
+const { Chart } = await import('./Chart');
 
 const series: ChartSeries[] = [
   { id: 'used', name: 'Used', values: [1, 2, 3], color: '#111111' },
@@ -381,5 +382,13 @@ describe('Chart image', () => {
       'The image could not be prepared. Try again.',
     );
     expect(files).toHaveLength(1);
+  });
+});
+
+describe('Chart', () => {
+  it('draws the chart once the chart library has loaded', async () => {
+    render(<Chart {...props()} />);
+    expect(await screen.findByRole('img', { name: 'Chart 1' })).toHaveStyle({ height: '240px' });
+    expect(echarts.setOption).toHaveBeenCalled();
   });
 });

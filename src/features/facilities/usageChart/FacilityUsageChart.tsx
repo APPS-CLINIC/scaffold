@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDmyDate } from '@/i18n/dateFormats';
-import { EChartsChart } from '@/ui/chart';
-import type { ChartSeries } from '@/ui/chart';
+import { Chart, type ChartSeries } from '@/ui';
 import type { FacilityCurrency, FacilityUsage } from '../facilities.types';
 
 /** The granted limit is the line; used, available and exceeded are stacked under it from zero. */
@@ -79,7 +78,7 @@ export function FacilityUsageChart({ number, currency, usage }: FacilityUsageCha
   }, [language]);
 
   return (
-    <EChartsChart
+    <Chart
       kind="barLine"
       categories={categories}
       series={series}
