@@ -1,6 +1,6 @@
 # ADR 0015 — Apache ECharts for charts
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context
@@ -23,9 +23,10 @@ We draw charts with **Apache ECharts**, behind `src/ui/chart`, imported as `@/ui
 2. **Less code of our own.** Icons in the chart, such as a filter, are toolbox settings in ECharts.
    With PrimeReact `Chart` the icon, its clicks and its cursor are a plugin we write, and so is
    scrolling.
-3. **Library updates stay cheap.** That plugin code depends on Chart.js internals (plugin hooks,
-   the chart area, the scales, the laid-out bars), so each update of Chart.js or PrimeReact would
-   mean checking and fixing it, with the risk of a broken chart until it is done.
+3. **Lower maintenance costs.** Custom Chart.js plugins for chart controls and scrolling would
+   need to be maintained and tested as the libraries evolve. ECharts provides these features
+   through built-in APIs, reducing the amount of custom code and the risk of compatibility issues
+   during upgrades.
 4. **Export.** `getDataURL` returns a PNG with a chosen pixel density (`pixelRatio`), with a
    background colour or a transparent one, for example to paste into a presentation. The
    toolbox and the scroll bar can be left out of the image.
