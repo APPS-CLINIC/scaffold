@@ -79,8 +79,8 @@ Why this shape:
 ```
 src/
 ├─ app/                 # store, typed hooks, listener middleware, root reducer
-├─ api/                 # baseApi (RTK Query root)
-├─ dev/                 # opt-in development preview data profiles
+├─ api/                 # baseApi (RTK Query root) and the paths answered by the simulator
+├─ dev/                 # simulated backend answers and opt-in preview data profiles
 ├─ features/            # urlState/ — and your own features
 │  └─ urlState/         # generic Zod list-query schema, slice mirror, selectors, sync, write hook
 ├─ ui/                  # stable UI seam for local primitives and IWA wrappers

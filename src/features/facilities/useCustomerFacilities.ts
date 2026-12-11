@@ -1,30 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  allFacilityNodes,
-  facilityChildrenComplete,
-  facilityQueryKey,
-} from '@/features/facilities';
-import type { FacilityLevel } from '@/features/facilities';
-import { useLoadingPhase } from '@/ui';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { selectListQuery } from '@/features/urlState/urlState.selectors';
+import { useLoadingPhase } from '@/ui';
 import {
-  facilitiesPreviewApi,
-  useGetFacilityPreviewRootsQuery,
-  useLazyGetFacilityPreviewChildrenQuery,
-} from './facilitiesPreview.api';
-import type { FacilityChildrenRequest, FacilityPreviewQuery } from './facilitiesPreview.service';
+  facilitiesApi,
+  useGetFacilitiesQuery,
+  useLazyGetFacilityChildrenQuery,
+} from './facilities.api';
+import type { FacilityChildrenRequest } from './facilities.api';
+import { facilityQueryKey } from './facilities.filters';
+import { allFacilityNodes, facilityChildrenComplete } from './facilities.types';
+import type { FacilityLevel, FacilityQuery } from './facilities.types';
 
 /**
- * Data side of the Facilities preview: the root request for the URL query, paged roots and
- * children, the matches revealed after a search and the pages a facility level needs.
+ * The data of the customer's facilities: the roots for the URL query, further root and child
+ * pages, the matches a search reveals and the pages a facility level needs.
  */
-export function useFacilitiesPreview() {
+export function useCustomerFacilities(customerId: string) {
   const dispatch = useAppDispatch();
   const listQuery = useAppSelector(selectListQuery);
   const requestKey = facilityQueryKey(listQuery.q, listQuery.filters);
   // A currency-only URL change keeps the same service request and cached branches.
-  const query = useMemo(() => JSON.parse(requestKey) as FacilityPreviewQuery, [requestKey]);
+  const list = useMemo(
+    () => ({ customerId, query: JSON.parse(requestKey) as FacilityQuery }),
+    [customerId, requestKey],
+  );
   const {
     currentData: data,
     data: previousData,
@@ -32,11 +32,11 @@ export function useFacilitiesPreview() {
     isLoading,
     isFetching,
     refetch,
-  } = useGetFacilityPreviewRootsQuery(query);
-  const loadingPhase = useLoadingPhase(isFetching, requestKey);
+  } = useGetFacilitiesQuery(list);
+  const loadingPhase = useLoadingPhase(isFetching, customerId + requestKey);
   const [toolbarReady, setToolbarReady] = useState(false);
   if (!toolbarReady && (data !== undefined || isError)) setToolbarReady(true);
-  const [fetchChildren] = useLazyGetFacilityPreviewChildrenQuery();
+  const [fetchChildren] = useLazyGetFacilityChildrenQuery();
 
   const loadPage = useCallback(
     async (request: FacilityChildrenRequest, signal?: AbortSignal) => {
@@ -57,9 +57,9 @@ export function useFacilitiesPreview() {
     () =>
       dispatch(
         (_dispatch, getState) =>
-          facilitiesPreviewApi.endpoints.getFacilityPreviewRoots.select(query)(getState()).data,
+          facilitiesApi.endpoints.getFacilities.select(list)(getState()).data,
       ),
-    [dispatch, query],
+    [dispatch, list],
   );
   const findNode = useCallback(
     (key: string) =>
@@ -71,16 +71,16 @@ export function useFacilitiesPreview() {
     async (key: string, signal?: AbortSignal) => {
       const node = findNode(key);
       if (!node?.hasChildren || facilityChildrenComplete(node)) return;
-      return loadPage({ query, parentKey: key, cursor: node.nextCursor ?? undefined }, signal);
+      return loadPage({ ...list, parentKey: key, cursor: node.nextCursor ?? undefined }, signal);
     },
-    [findNode, query, loadPage],
+    [findNode, list, loadPage],
   );
   const loadMoreRoots = useCallback(
     async (signal?: AbortSignal) => {
       const cursor = readData()?.nextRootCursor;
-      if (cursor) return loadPage({ query, parentKey: null, cursor }, signal);
+      if (cursor) return loadPage({ ...list, parentKey: null, cursor }, signal);
     },
-    [readData, loadPage, query],
+    [readData, loadPage, list],
   );
   // Follows the branch's remaining child pages and returns the branch as cached afterwards.
   const loadAllChildren = useCallback(
@@ -102,7 +102,7 @@ export function useFacilitiesPreview() {
   useEffect(() => {
     const controller = new AbortController();
     const revealMatches = async () => {
-      // The simulator lists deeper branches first; parents must be loaded before children.
+      // The answer lists deeper branches first; parents must be loaded before children.
       for (const key of [...(response?.view.autoExpandedKeys ?? [])].reverse())
         await loadAllChildren(key, controller.signal);
     };

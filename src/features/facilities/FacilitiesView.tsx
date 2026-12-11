@@ -67,6 +67,11 @@ export interface FacilitiesViewProps extends Pick<
   'loading' | 'loadingMore'
 > {
   snapshot: FacilitySnapshot;
+  /**
+   * `customer`: the customer's facilities, with group chips and their summary. `structure`: a
+   * facility's full structure, without them, naming each facility's customer.
+   */
+  variant?: 'customer' | 'structure';
   toolbarReady?: boolean;
   getFacilityHref: (facility: FacilityRow) => string;
   onOpenRelated: (facility: FacilityRow, indicator: FacilityIndicator) => void;
@@ -77,6 +82,7 @@ export interface FacilitiesViewProps extends Pick<
 /** Loaded-hierarchy presentation; the owner supplies data/loading intents, the URL owns queries. */
 export function FacilitiesView({
   snapshot,
+  variant = 'customer',
   loading = false,
   loadingMore = false,
   toolbarReady = true,
@@ -86,7 +92,6 @@ export function FacilitiesView({
   onExpandToLevel,
 }: FacilitiesViewProps) {
   const { t, i18n } = useTranslation();
-  const headingId = useId();
   const levelLabelId = useId();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const query = useAppSelector(selectListQuery);
@@ -108,10 +113,17 @@ export function FacilitiesView({
       [...new Set(allFacilityNodes(snapshot.nodes).map((node) => node.data.type))].sort(),
     [snapshot],
   );
+  const showCustomer = variant === 'structure';
   const { config, filterFields: fields } = useMemo(
     () =>
-      createFacilityTableConfig({ getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren }),
-    [getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren],
+      createFacilityTableConfig({
+        getFacilityHref,
+        onOpenRelated,
+        facilityTypes,
+        onLoadChildren,
+        showCustomer,
+      }),
+    [getFacilityHref, onOpenRelated, facilityTypes, onLoadChildren, showCustomer],
   );
   const tree = useFacilityTreeExpansion({
     queryKey: facilityQueryKey(query.q, result.filters),
@@ -129,6 +141,13 @@ export function FacilitiesView({
     includesFacilityGroup(summary.group, result.filters.group),
   );
   const summary = sumFacilitySummaries(selectedSummaries, summaryCurrency);
+  // "Summary · Lending · TFS": the groups summed, all of them while none is chosen.
+  const summaryTitle = [
+    t('facilities.summary.title'),
+    ...FACILITY_GROUPS.filter(
+      (group) => result.filters.group.length === 0 || result.filters.group.includes(group),
+    ).map((group) => t(FACILITY_GROUP_LABELS[group])),
+  ].join(' · ');
   const groupCounts =
     snapshot.view?.groupCounts ??
     Object.fromEntries(
@@ -161,53 +180,53 @@ export function FacilitiesView({
   }
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0 rounded bg-[var(--surface)] p-5">
-      <h2 id={headingId} className="m-0 text-lg font-bold">
-        {t('facilities.title')}
-      </h2>
+    // The owner's card around it holds the title.
+    <div className="min-w-0">
       {toolbarReady ? (
         <>
-          <p className="mb-6 mt-2 text-sm">
+          <p className="mb-6 mt-0 text-sm">
             {t('customers.dataAsOf')}{' '}
             <time dateTime={snapshot.asOf}>{formatIsoDmyDate(snapshot.asOf, locale)}</time>
           </p>
-          <div
-            role="group"
-            aria-label={t('facilities.groups')}
-            className="mb-6 flex flex-wrap gap-2"
-          >
-            {[null, ...FACILITY_GROUPS].map((group) => (
-              <FacilityChip
-                key={group ?? 'all'}
-                selected={
-                  group === null
-                    ? result.filters.group.length === 0
-                    : result.filters.group.includes(group)
-                }
-                onClick={() => changeGroups(group)}
+          {variant === 'customer' ? (
+            <>
+              <div
+                role="group"
+                aria-label={t('facilities.groups')}
+                className="mb-6 flex flex-wrap gap-2"
               >
-                {group === null
-                  ? t('facilities.group.all')
-                  : t(FACILITY_GROUP_LABELS[group]) + ' (' + groupCounts[group] + ')'}
-              </FacilityChip>
-            ))}
-          </div>
-          <section
-            aria-label={t('facilities.summary.title')}
-            className="mb-6 rounded bg-[var(--surface-muted)] p-4"
-          >
-            <h3 className="mb-3 mt-0 text-base font-bold">{t('facilities.summary.title')}</h3>
-            <dl className="m-0 grid gap-4 sm:grid-cols-3">
-              {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
-                <div key={field}>
-                  <dt className="text-sm text-[var(--muted)]">{t(AMOUNT_LABELS[field])}</dt>
-                  <dd className="m-0 mt-1 font-bold tabular-nums">
-                    {formatFacilityAmount(summary[field], summary.currency, locale)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+                {[null, ...FACILITY_GROUPS].map((group) => (
+                  <FacilityChip
+                    key={group ?? 'all'}
+                    selected={
+                      group === null
+                        ? result.filters.group.length === 0
+                        : result.filters.group.includes(group)
+                    }
+                    onClick={() => changeGroups(group)}
+                  >
+                    {group === null
+                      ? t('facilities.group.all')
+                      : t(FACILITY_GROUP_LABELS[group]) + ' (' + groupCounts[group] + ')'}
+                  </FacilityChip>
+                ))}
+              </div>
+              <section aria-label={summaryTitle} className="mb-6">
+                <h4 className="mb-3 mt-0 text-base font-bold">{summaryTitle}</h4>
+                {/* The same tiles as the chart's utilization above its plot. */}
+                <dl className="m-0 grid gap-4 sm:grid-cols-3">
+                  {(['grantedMinor', 'utilizedMinor', 'availableMinor'] as const).map((field) => (
+                    <div key={field} className="rounded bg-[var(--surface-muted)] px-4 py-3">
+                      <dt className="text-sm text-[var(--muted)]">{t(AMOUNT_LABELS[field])}</dt>
+                      <dd className="m-0 mt-1 font-bold tabular-nums">
+                        {formatFacilityAmount(summary[field], summary.currency, locale)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </>
+          ) : null}
           <div className="mb-6">
             <p id={levelLabelId} className="mb-2 mt-0 text-sm font-bold">
               {t('facilities.filter.level')}
@@ -306,6 +325,6 @@ export function FacilitiesView({
         }}
         noResults={t('facilities.noResults')}
       />
-    </section>
+    </div>
   );
 }

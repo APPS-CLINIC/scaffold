@@ -12,6 +12,7 @@
         "group": "LENDING",
         "type": "AGGREGATED",
         "description": "Example credit facility",
+        "customerName": "Example company",
         "commitment": "C",
         "contractCurrency": "PLN",
         "expiryDate": "2027-09-29",

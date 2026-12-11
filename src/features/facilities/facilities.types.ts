@@ -1,3 +1,5 @@
+import type { ListQuery } from '@/features/urlState/urlState.schema';
+
 export const FACILITY_GROUPS = [
   'LENDING',
   'TFS',
@@ -37,6 +39,16 @@ export interface FacilityAmounts {
   utilization: number | null;
 }
 
+/** A facility's limit day by day, in its contract currency: one value per day in each list. */
+export interface FacilityUsage {
+  days: readonly Date[];
+  granted: readonly number[];
+  used: readonly number[];
+  available: readonly number[];
+  /** Above the granted limit. */
+  exceeded: readonly number[];
+}
+
 /** A proposed FE presentation model, not a backend DTO or an agreed service contract. */
 export interface FacilityRow {
   id: string;
@@ -45,6 +57,8 @@ export interface FacilityRow {
   group: FacilityGroup;
   type: string;
   description: string;
+  /** The customer the facility belongs to; a structure can hold other customers' facilities. */
+  customerName: string;
   commitment: 'C' | 'U';
   contractCurrency: FacilityCurrency;
   expiryDate: string | null;
@@ -92,6 +106,33 @@ export interface FacilityRootsResponse extends FacilityChildrenResponse {
   asOf: string;
   summaries: readonly FacilityGroupSummary[];
   view: FacilityQueryMetadata;
+}
+
+/** The search and filters of the facilities list; each filter value goes as its own param. */
+export type FacilityQuery = Pick<ListQuery, 'q' | 'filters'>;
+
+/** A facility on its own page: its data, its level and the facility one level up. */
+export interface FacilityDetailsResponse {
+  businessLevel: FacilityLevel;
+  data: FacilityRow;
+  parent: { id: string; number: string } | null;
+}
+
+/** One day of a facility's limit, in minor units of its contract currency. */
+export interface FacilityUsageDayDto {
+  /** `YYYY-MM-DD`. */
+  date: string;
+  grantedMinor: number;
+  usedMinor: number;
+  availableMinor: number;
+  /** Above the granted limit. */
+  exceededMinor: number;
+}
+
+/** A facility's limit for every day of the asked range, oldest first. */
+export interface FacilityUsageResponse {
+  currency: FacilityCurrency;
+  days: readonly FacilityUsageDayDto[];
 }
 
 export interface FacilityGroupSummary {
