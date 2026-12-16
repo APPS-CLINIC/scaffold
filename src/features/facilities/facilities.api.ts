@@ -1,4 +1,4 @@
-import { baseApi } from '@/api/baseApi';
+import { baseApi, downloadFileFromResponse } from '@/api/baseApi';
 import { FACILITY_LOAD_STATE } from './facilities.types';
 import type {
   FacilityChildrenResponse,
@@ -37,6 +37,44 @@ export interface FacilityUsageRequest {
   period: FacilityUsagePeriod;
   from: string;
   to: string;
+}
+
+export interface FacilityUsageExportRequest extends FacilityUsageRequest {
+  /** The language of the column headers. */
+  locale: string;
+}
+
+/**
+ * Saves the file the export answers with. A failed export answers with an error message
+ * instead, which becomes the error's data rather than a file.
+ */
+async function handleUsageExportResponse(response: Response): Promise<unknown> {
+  if (!response.ok) return response.text();
+  await downloadFileFromResponse(response, 'facility-usage.xlsx');
+  return undefined;
+}
+
+/** Export request for the chart's data: the same periods and range the chart shows. */
+export function exportFacilityUsageRequest({
+  facilityId,
+  period,
+  from,
+  to,
+  locale,
+}: FacilityUsageExportRequest): {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  responseHandler: (response: Response) => Promise<unknown>;
+} {
+  return {
+    url:
+      `facilities/${encodeURIComponent(facilityId)}/usage/export?` +
+      new URLSearchParams({ period, from, to }),
+    method: 'GET',
+    headers: { 'Accept-Language': locale },
+    responseHandler: handleUsageExportResponse,
+  };
 }
 
 /** A facility's limit as the chart draws it, in whole units of its contract currency. */
@@ -194,10 +232,14 @@ export const facilitiesApi = rootsApi.injectEndpoints({
         },
       }),
     }),
+    exportFacilityUsage: builder.mutation<void, FacilityUsageExportRequest>({
+      query: exportFacilityUsageRequest,
+    }),
   }),
 });
 
 export const {
+  useExportFacilityUsageMutation,
   useGetFacilitiesQuery,
   useLazyGetFacilityChildrenQuery,
   useGetFacilityQuery,

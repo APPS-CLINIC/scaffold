@@ -90,6 +90,8 @@ export const en: Record<MessageKey, string> = {
   'facilities.chart.period': 'Period',
   'facilities.chart.kpi.average': 'Average utilization',
   'facilities.chart.kpi.max': 'Maximum utilization',
+  'facilities.chart.export': 'Download (xlsx)',
+  'facilities.chart.export.done': "The chart's data has been downloaded",
   'facilities.page.title': 'Facility',
   'facilities.page.notFound': 'This facility was not found.',
   'facilities.page.identification': 'Identification data',

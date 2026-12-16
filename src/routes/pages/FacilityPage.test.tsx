@@ -1,11 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as baseApiModule from '@/api/baseApi';
 import { UrlStateSync } from '@/features/urlState/UrlStateSync';
 import i18n from '@/i18n';
 import type { ChartProps } from '@/ui';
 import { renderWithProviders } from '@/test/renderWithProviders';
+import { mockTableContainerWidth } from '@/test/tableLayout';
 import { getFacilityPreviewDetails } from '@/dev/facilities/facilitiesPreview.service';
 import { buildFacilityUsageResponse } from '@/dev/facilities/facilityUsage.fixture';
 import * as simulatedApi from '@/dev/api/simulatedApi';
@@ -46,6 +48,20 @@ vi.mock('@/ui/chart/EChartsChart', () => ({
 beforeEach(async () => {
   await i18n.changeLanguage('pl');
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const NativeRequest = globalThis.Request;
+
+/** The service's paths are relative; jsdom's fetch needs a whole address. */
+class AbsoluteTestRequest extends NativeRequest {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    const requestInit = init ? { ...init, signal: undefined } : undefined;
+    super(typeof input === 'string' ? new URL(input, 'https://app.test') : input, requestInit);
+  }
+}
 
 function LocationProbe() {
   const location = useLocation();
@@ -332,6 +348,66 @@ describe('FacilityPage', () => {
     expect(years).toHaveTextContent('Okres: 2024, 2025, 2026');
     expect(within(range).getByLabelText('Od')).toHaveValue('2024');
     expect(within(range).getByLabelText('Do')).toHaveValue('2026');
+  });
+
+  it('downloads the periods and the range the chart shows as a spreadsheet', async () => {
+    // The toast follows the page's size.
+    mockTableContainerWidth(1200);
+    vi.stubGlobal('Request', AbsoluteTestRequest);
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response(new Blob(['xlsx'])));
+    vi.stubGlobal('fetch', fetchMock);
+    const downloadFile = vi
+      .spyOn(baseApiModule, 'downloadFileFromResponse')
+      .mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 8, 10));
+    try {
+      renderFacility(pageOf('chart'));
+      await screen.findByRole('heading', { level: 4, name: 'F-1006' });
+    } finally {
+      vi.useRealTimers();
+    }
+    const section = screen.getByRole('region', { name: i18n.t('facilities.chart.title') });
+    const download = within(section).getByRole('button', { name: 'Pobierz (xlsx)' });
+    const exports = () =>
+      fetchMock.mock.calls
+        .map(([request]) => request)
+        .filter((request): request is Request => request instanceof Request)
+        .filter((request) => new URL(request.url).pathname.endsWith('/usage/export'));
+    const sent = (request: Request | undefined) => {
+      const url = new URL(request!.url);
+      return {
+        path: url.pathname,
+        query: Object.fromEntries(url.searchParams),
+        language: request!.headers.get('Accept-Language'),
+      };
+    };
+
+    // A day picked but not shown yet stays out of the file.
+    fireEvent.change(within(section).getByLabelText('Od'), { target: { value: '2026-12-01' } });
+    await user.click(download);
+
+    expect(await screen.findByText('Pobrano dane wykresu')).toBeInTheDocument();
+    expect(exports()).toHaveLength(1);
+    expect(sent(exports()[0])).toEqual({
+      path: '/api/v1/facilities/1006/usage/export',
+      query: { period: 'day', from: '2026-11-07', to: '2026-12-07' },
+      language: 'pl',
+    });
+    expect(downloadFile).toHaveBeenCalledWith(expect.any(Response), 'facility-usage.xlsx');
+
+    // Months send the months shown.
+    const modes = within(section).getByRole('group', { name: 'Rodzaj danych' });
+    await user.click(within(modes).getByRole('button', { name: 'Dane miesięczne' }));
+    await within(section).findByRole(
+      'figure',
+      { name: 'Limit facility F-1006 miesiąc po miesiącu' },
+      { timeout: 3000 },
+    );
+    await user.click(download);
+    await waitFor(() => expect(exports()).toHaveLength(2));
+    expect(sent(exports()[1]).query).toEqual({ period: 'month', from: '2025-12', to: '2026-12' });
   });
 
   it('says so for an unknown facility and shows no tabs', async () => {

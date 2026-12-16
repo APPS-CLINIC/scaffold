@@ -92,6 +92,8 @@ export const pl = {
   'facilities.chart.period': 'Okres',
   'facilities.chart.kpi.average': 'Średnie wykorzystanie',
   'facilities.chart.kpi.max': 'Maksymalne wykorzystanie',
+  'facilities.chart.export': 'Pobierz (xlsx)',
+  'facilities.chart.export.done': 'Pobrano dane wykresu',
   'facilities.page.title': 'Facility',
   'facilities.page.notFound': 'Nie znaleziono tego facility.',
   'facilities.page.identification': 'Dane identyfikacyjne',

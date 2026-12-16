@@ -4,8 +4,20 @@ import { Download } from 'ing-react-icons';
 import { format } from 'date-fns/format';
 import { formatDmyDate } from '@/i18n/dateFormats';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { Button, DatePicker, LoadingSpinner, PeriodPicker, type ChartHandle } from '@/ui';
-import { useGetFacilityUsageQuery, type FacilityUsageRequest } from '../facilities.api';
+import {
+  Button,
+  DatePicker,
+  LoadingSpinner,
+  PeriodPicker,
+  ToastErrorIcon,
+  useToast,
+  type ChartHandle,
+} from '@/ui';
+import {
+  useExportFacilityUsageMutation,
+  useGetFacilityUsageQuery,
+  type FacilityUsageRequest,
+} from '../facilities.api';
 import type {
   FacilityCurrency,
   FacilityRow,
@@ -168,6 +180,33 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
     facilityId: facility.id,
     ...range,
   });
+  const toast = useToast();
+  const [exportUsage] = useExportFacilityUsageMutation();
+  const exporting = useRef(false);
+
+  // The file holds the periods and the range the chart shows, not the pickers' draft.
+  const handleExport = async () => {
+    // Another click while a download is on its way would start a second one.
+    if (exporting.current) return;
+    exporting.current = true;
+    const notice = toast.show({
+      persistent: true,
+      icon: <LoadingSpinner size="16" />,
+      message: t('customers.export.started'),
+    });
+    try {
+      await exportUsage({
+        facilityId: facility.id,
+        ...range,
+        locale: i18n.resolvedLanguage ?? i18n.language,
+      }).unwrap();
+      notice.update({ message: t('facilities.chart.export.done') });
+    } catch {
+      notice.update({ icon: <ToastErrorIcon />, message: t('customers.export.failed') });
+    } finally {
+      exporting.current = false;
+    }
+  };
 
   // A chip shows its period's default range at once; the pickers change it with "Show data".
   const choosePeriod = (next: FacilityUsagePeriod) => {
@@ -187,6 +226,11 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
             label={t('common.chart.image.open')}
             disabled={!currentData}
             onClick={() => chart.current?.openImageDialog()}
+          />
+          <DownloadLink
+            label={t('facilities.chart.export')}
+            disabled={!currentData}
+            onClick={() => void handleExport()}
           />
         </div>
       </div>
