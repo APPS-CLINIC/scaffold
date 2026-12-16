@@ -62,7 +62,8 @@ Proponowane endpointy (wszystkie `GET`, odpowiedzi JSON):
 | Pierwsza lub kolejna strona korzeni | `/api/v1/customers/{customerId}/facilities?q=&…filtry…&cursor=`                      | `FacilityRootsResponse`; kolejne strony: `FacilityChildrenResponse` z `parentKey: null` |
 | Pierwsza lub kolejna strona dzieci  | `/api/v1/customers/{customerId}/facilities/{parentKey}/children?q=&…filtry…&cursor=` | `FacilityChildrenResponse`                                                              |
 | Karta facility                      | `/api/v1/facilities/{facilityId}`                                                    | `FacilityDetailsResponse`                                                               |
-| Limit dzień po dniu (wykres)        | `/api/v1/facilities/{facilityId}/usage?from=YYYY-MM-DD&to=YYYY-MM-DD`                | `FacilityUsageResponse`                                                                 |
+| Limit po dniach, miesiącach, latach | `/api/v1/facilities/{facilityId}/usage?period=…&from=…&to=…`                         | `FacilityUsageResponse`                                                                 |
+| Dane wykresu do Excela              | `/api/v1/facilities/{facilityId}/usage/export?period=…&from=…&to=…`                  | Plik `.xlsx`                                                                            |
 
 Przykład kolejnej strony dzieci:
 
@@ -105,19 +106,49 @@ Inne błędy pokazują komunikat z ponowieniem.
 
 ### Wykres: `FacilityUsageResponse`
 
-`from` i `to` to dni kalendarzowe włącznie. FE prosi najpierw o 31 dni kończących
-się wczoraj. Użytkownik wybiera inne dni (od, do, „Pokaż dane”), najdalej 365 dni
-wstecz od wczoraj; FE nie wysyła zakresu spoza tych granic. Odpowiedź ma `currency` (waluta umowy facility) i `days`: jeden wpis na
-każdy dzień zakresu, od najstarszego, z polami `date` (`YYYY-MM-DD`),
-`grantedMinor`, `usedMinor`, `availableMinor` i `exceededMinor` (nadwyżka ponad
-limit przyznany), w jednostkach podrzędnych waluty. Niepoprawny zakres to `400`.
+`period` to `day`, `month` albo `year`. `from` i `to` to pierwszy i ostatni okres
+zakresu, oba włącznie, zapisane według `period`:
 
-Kafelki nad wykresem FE liczy z `days`, bez osobnego pola w odpowiedzi:
-„Średnie wykorzystanie” to średnia z dni, „Maksymalne wykorzystanie” to największa
-wartość. Wykorzystanie dnia to dziś `usedMinor + exceededMinor`, czyli z nadwyżką
-ponad limit; tę definicję trzeba potwierdzić (sekcja 10). Przyciski „Dane
-miesięczne” i „Dane roczne” są widoczne, ale nieaktywne: te dane to osobne zadanie
-i żądanie nie ma dla nich parametru.
+| `period` | `from`, `to` | Granice wyboru w FE (R = wczoraj)         | Zakres na start                          |
+| -------- | ------------ | ----------------------------------------- | ---------------------------------------- |
+| `day`    | `YYYY-MM-DD` | od R − 364 dni do R (365 dni)             | R − 30 dni … R (31 dni)                  |
+| `month`  | `YYYY-MM`    | od miesiąca R − 60 miesięcy do miesiąca R | miesiąc R − 12 miesięcy … miesiąc R (13) |
+| `year`   | `YYYY`       | od roku R − 5 lat do roku R               | rok R − 2 lata … rok R (3)               |
+
+Przykład: `GET /api/v1/facilities/1006/usage?period=month&from=2025-12&to=2026-12`.
+
+FE nie wysyła zakresu spoza tych granic; niepoprawny zakres to `400`. Bieżący
+miesiąc i rok BE liczy do wczoraj, bo dane dnia dzisiejszego jeszcze nie istnieją.
+Wykres zmienia zakres dopiero po „Pokaż dane”; przycisk rodzaju danych od razu
+pokazuje zakres na start tego rodzaju.
+
+Odpowiedź:
+
+| Pole          | Znaczenie                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `currency`    | Waluta umowy facility; wszystkie kwoty są w jej jednostkach podrzędnych.                            |
+| `period`      | `period` z żądania.                                                                                 |
+| `points`      | Jeden wpis na każdy okres zakresu, od najstarszego (opis niżej).                                    |
+| `utilization` | `{ averageMinor, maxMinor }`: średnie i największe wykorzystanie dnia po wszystkich dniach zakresu. |
+
+Wpis w `points`: `start` (pierwszy dzień okresu, `YYYY-MM-DD`), `grantedMinor`,
+`usedMinor`, `availableMinor`, `exceededMinor` (nadwyżka ponad limit przyznany)
+i `maxUtilizationMinor`. Dzień ma swoje kwoty. Miesiąc i rok mają średnie z dni
+okresu w zakresie („średni limit przyznany” itd.), a `maxUtilizationMinor` to
+największe wykorzystanie dnia w okresie (linia „maksymalne wykorzystanie”).
+Wykorzystanie dnia to dziś `usedMinor + exceededMinor`, czyli z nadwyżką ponad
+limit.
+
+Kafelki „Średnie wykorzystanie” i „Maksymalne wykorzystanie” pokazują
+`utilization` z odpowiedzi: liczone po dniach, nie po punktach, więc krótki miesiąc
+waży mniej. Średnie po dniach, największe wykorzystanie dnia i definicję
+wykorzystania trzeba potwierdzić (sekcja 10).
+
+Eksport do Excela przyjmuje te same `period`, `from` i `to`, które pokazuje wykres
+(nie wartości wpisane, a jeszcze niepokazane), oraz nagłówek `Accept-Language` dla
+nagłówków kolumn, jak eksport limitów FM. Odpowiada plikiem
+(`Content-Disposition` z nazwą; bez niej FE zapisuje `facility-usage.xlsx`), a przy
+błędzie komunikatem w treści. Plik i jego kolumny buduje BE.
 
 ### Wyszukiwanie i filtry
 
@@ -348,7 +379,7 @@ Te same odpowiedzi zwraca symulator na odpowiednie żądania z sekcji 3.
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Operacje               | Metody HTTP, adresy z sekcji 3, karta i wykres pod adresem facility czy klienta, mapowanie obecnych DTO na model BE.                 |
 | Pełna struktura        | Lista klienta, jak dziś, czy tylko drzewo danego facility (osobny endpoint); skąd `customerName` dla facilities innych klientów.     |
-| Wykres                 | Czy wykorzystanie dnia w kafelkach obejmuje nadwyżkę ponad limit; dane miesięczne i roczne (osobne zadanie).                         |
+| Wykres                 | Czy wykorzystanie dnia obejmuje nadwyżkę ponad limit; średnie po dniach w miesiącu i roku; kolumny pliku `.xlsx`.                    |
 | Tożsamość i hierarchia | Stabilne `key`, powtarzające się produkty, korzenie zaczynające od wyższych poziomów biznesowych.                                    |
 | Stronicowanie          | Rozmiary i maksima stron, kolejność rodzeństwa, ważność kursora, zachowanie przy zmianach danych i ewentualny token snapshotu.       |
 | Wyszukiwanie           | Dopasowania w niepobranych gałęziach, przodkowie jako kontekst, format i rozmiar metadanych ścieżek, trafienia za dalszymi stronami. |
