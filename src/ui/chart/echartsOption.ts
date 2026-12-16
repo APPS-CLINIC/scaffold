@@ -14,7 +14,7 @@ import type { ChartImageOptions, ChartImageRequest, ChartPalette, ChartProps } f
 
 export type EChartsOptionInput = Pick<
   ChartProps,
-  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'barRadius'
+  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'barRadius' | 'barMaxWidth'
 > & {
   /** With a label, the toolbox shows the filter icon. */
   filterLabel?: string;
@@ -39,6 +39,7 @@ export function buildEChartsOption(
     series,
     formatValue,
     barRadius = 0,
+    barMaxWidth = MAX_BAR_WIDTH,
     filterLabel,
     first = 0,
     showAll = false,
@@ -156,7 +157,7 @@ export function buildEChartsOption(
           ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
             ? {
-                barMaxWidth: MAX_BAR_WIDTH,
+                barMaxWidth,
                 barCategoryGap: Math.round((1 - BAR_COLUMN_SHARE) * 100) + '%',
                 barGap: Math.round(BAR_GAP * 100) + '%',
                 // Every bar of a stack is rounded on top, the one under another one too.
@@ -180,7 +181,14 @@ export const IMAGE_LEGEND_SPACE = 40;
 
 export type EChartsImageOptionInput = Pick<
   ChartImageRequest,
-  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'unit' | 'barRadius'
+  | 'kind'
+  | 'categories'
+  | 'showColumnLabel'
+  | 'series'
+  | 'formatValue'
+  | 'unit'
+  | 'barRadius'
+  | 'barMaxWidth'
 > &
   Pick<ChartImageOptions, 'background' | 'legend'>;
 
@@ -198,6 +206,7 @@ export function buildEChartsImageOption(
     formatValue,
     unit,
     barRadius,
+    barMaxWidth,
     background,
     legend,
   }: EChartsImageOptionInput,
@@ -207,7 +216,16 @@ export function buildEChartsImageOption(
   // "Segoe UI" has to be quoted with single quotes there.
   const palette = { ...screenPalette, fontFamily: screenPalette.fontFamily.replaceAll('"', "'") };
   const option = buildEChartsOption(
-    { kind, categories, showColumnLabel, series, formatValue, barRadius, showAll: true },
+    {
+      kind,
+      categories,
+      showColumnLabel,
+      series,
+      formatValue,
+      barRadius,
+      barMaxWidth,
+      showAll: true,
+    },
     palette,
     () => {},
   );

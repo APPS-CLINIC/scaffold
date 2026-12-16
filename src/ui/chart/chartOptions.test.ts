@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { columnTop, columnsInImage, seriesLayout } from './chartModel';
+import { columnBarsWidth, columnTop, columnsInImage, seriesLayout } from './chartModel';
 import type { ChartKind, ChartPalette, ChartSeries } from './chartModel';
 import { buildEChartsImageOption, buildEChartsOption } from './echartsOption';
 
@@ -133,6 +133,23 @@ describe('buildEChartsOption', () => {
       [6, 6, 0, 0],
     ]);
     expect((option.yAxis as { splitLine: { show: boolean } }).splitLine.show).toBe(false);
+  });
+
+  it('keeps bars as slim as the chart asks, and the clicked column outline with them', () => {
+    const maxWidths = (barMaxWidth?: number) =>
+      (
+        buildEChartsOption(
+          { kind: 'stackedBar', categories, series, formatValue, barMaxWidth },
+          palette,
+          vi.fn(),
+        ).series as { barMaxWidth: number }[]
+      ).map((item) => item.barMaxWidth);
+    expect(maxWidths()).toEqual([80, 80, 80]);
+    expect(maxWidths(14)).toEqual([14, 14, 14]);
+    // A wide column: 60% of it, up to the widest bar.
+    expect(columnBarsWidth(40, 1)).toBe(24);
+    expect(columnBarsWidth(40, 1, 14)).toBe(14);
+    expect(columnBarsWidth(20, 1, 14)).toBe(12);
   });
 
   it('labels only the columns asked for, or leaves the choice to the axis', () => {

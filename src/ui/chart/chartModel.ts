@@ -50,6 +50,11 @@ export interface ChartProps {
    * width, so a large value gives round caps.
    */
   barRadius?: number;
+  /**
+   * The widest a bar gets, in pixels: a few columns get slim bars with wider gaps instead of
+   * blocks. 80 by default.
+   */
+  barMaxWidth?: number;
   /** One heading per column, such as its date. With it, a click on a column shows its values. */
   columnTitles?: readonly string[];
   /** The amounts a click on a column shows; `formatValue` by default. */
@@ -98,7 +103,14 @@ export const DEFAULT_CHART_IMAGE_OPTIONS: ChartImageOptions = {
 /** A chart to draw into an image, apart from the one on the page. */
 export type ChartImageRequest = Pick<
   ChartProps,
-  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'unit' | 'barRadius'
+  | 'kind'
+  | 'categories'
+  | 'showColumnLabel'
+  | 'series'
+  | 'formatValue'
+  | 'unit'
+  | 'barRadius'
+  | 'barMaxWidth'
 > & {
   /** Of the image, in CSS pixels. */
   width: number;
@@ -140,6 +152,7 @@ export type PlotProps = Pick<
   | 'height'
   | 'formatValue'
   | 'barRadius'
+  | 'barMaxWidth'
   | 'filter'
 > & {
   /** Called on a click on a column with something drawn in it. Read when called. */
@@ -196,7 +209,7 @@ export function columnTop(
   return top;
 }
 
-/** In pixels; a column of few days keeps its bars from growing into blocks. */
+/** In pixels, unless a chart sets its own; a few columns keep their bars from growing into blocks. */
 export const MAX_BAR_WIDTH = 80;
 
 /** The part of a column its bars take; the rest is the gap to the next column. */
@@ -217,10 +230,14 @@ export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): n
 export const POINT_COLUMN_HALF_WIDTH = 4;
 
 /** How wide a column's bars are together, in pixels, as the chart draws them. */
-export function columnBarsWidth(columnWidth: number, bars: number): number {
+export function columnBarsWidth(
+  columnWidth: number,
+  bars: number,
+  maxBarWidth = MAX_BAR_WIDTH,
+): number {
   if (bars === 0) return 2 * POINT_COLUMN_HALF_WIDTH;
   const bar = Math.min(
-    MAX_BAR_WIDTH,
+    maxBarWidth,
     (columnWidth * BAR_COLUMN_SHARE) / (bars + BAR_GAP * (bars - 1)),
   );
   return bars * bar + BAR_GAP * bar * (bars - 1);

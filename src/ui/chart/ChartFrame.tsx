@@ -124,6 +124,7 @@ export function ChartFrame({
   formatValue,
   unit,
   barRadius,
+  barMaxWidth,
   columnTitles,
   formatAmount = formatValue,
   filter,
@@ -233,6 +234,7 @@ export function ChartFrame({
       formatValue,
       unit,
       barRadius,
+      barMaxWidth,
       width: Math.max(area.current?.clientWidth ?? 0, MIN_IMAGE_WIDTH),
       height,
       options,
@@ -299,6 +301,7 @@ export function ChartFrame({
           height={height}
           formatValue={formatValue}
           barRadius={barRadius}
+          barMaxWidth={barMaxWidth}
           filter={filter}
           onColumn={onColumn}
           view={view}

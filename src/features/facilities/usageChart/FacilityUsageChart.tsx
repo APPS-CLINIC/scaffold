@@ -65,6 +65,12 @@ const HEIGHT = 400;
 /** Day bars end in round caps; the wide bars of months and years are only slightly rounded. */
 const BAR_RADIUS: Record<FacilityUsagePeriod, number> = { day: 999, month: 4, year: 4 };
 
+/**
+ * Day bars stay slim pills, as wide as when two months of days fill the plot, so a month of
+ * days gets wider gaps rather than wide bars with big round caps.
+ */
+const DAY_BAR_MAX_WIDTH = 14;
+
 /** The first day is labelled only this many days or more before the next month starts. */
 const MIN_DAYS_BEFORE_MONTH = 7;
 
@@ -182,6 +188,7 @@ export function FacilityUsageChart({ number, currency, usage, ref }: FacilityUsa
       formatValue={formatValue}
       unit={currency}
       barRadius={BAR_RADIUS[period]}
+      barMaxWidth={period === 'day' ? DAY_BAR_MAX_WIDTH : undefined}
       columnTitles={columnTitles}
       formatAmount={formatAmount}
       exportFileName={'facility-' + number}
