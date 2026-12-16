@@ -2,33 +2,35 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download } from 'ing-react-icons';
 import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
-import { startOfDay } from 'date-fns/startOfDay';
-import { subDays } from 'date-fns/subDays';
+import { formatDmyDate } from '@/i18n/dateFormats';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { Button, DatePicker, LoadingSpinner, twMerge, type ChartHandle } from '@/ui';
-import { useGetFacilityUsageQuery } from '../facilities.api';
-import { usageKpis } from '../facilities.formatters';
-import type { FacilityCurrency, FacilityRow, FacilityUsage } from '../facilities.types';
+import { Button, DatePicker, LoadingSpinner, PeriodPicker, type ChartHandle } from '@/ui';
+import { useGetFacilityUsageQuery, type FacilityUsageRequest } from '../facilities.api';
+import type {
+  FacilityCurrency,
+  FacilityRow,
+  FacilityUsagePeriod,
+  FacilityUtilization,
+} from '../facilities.types';
 import { FacilityChip } from '../FacilityChip';
 import { LoadFailed } from '../LoadFailed';
 import { FacilityUsageChart } from './FacilityUsageChart';
+import { isUsageRangeValid, lastUsageDay, usageRangeRule } from './usageRange';
+import type { UsageRangeRule } from './usageRange';
 
-/** The chart opens on the last month of days, up to yesterday. */
-const DEFAULT_USAGE_DAYS = 31;
+/** Days, months or years: a chip each. */
+const USAGE_PERIODS = [
+  { id: 'day', labelKey: 'facilities.chart.mode.daily' },
+  { id: 'month', labelKey: 'facilities.chart.mode.monthly' },
+  { id: 'year', labelKey: 'facilities.chart.mode.yearly' },
+] as const satisfies readonly { id: FacilityUsagePeriod; labelKey: MessageKey }[];
 
-/** The earliest day the chart can show is this many days back, yesterday included. */
-const MAX_USAGE_DAYS = 365;
-
-/** Only daily data is built; the other two are shown, but cannot be chosen yet. */
-const USAGE_MODES = [
-  { id: 'daily', labelKey: 'facilities.chart.mode.daily', available: true },
-  { id: 'monthly', labelKey: 'facilities.chart.mode.monthly', available: false },
-  { id: 'yearly', labelKey: 'facilities.chart.mode.yearly', available: false },
-] as const satisfies readonly { id: string; labelKey: MessageKey; available: boolean }[];
-
-/** A day as the service takes it in a query string. */
-const toDay = (date: Date) => format(date, 'yyyy-MM-dd');
+/** A period's start as the range message shows it: "01.12.2025", "12.2025" or "2025". */
+function formatPeriod(date: Date, period: FacilityUsagePeriod, language: string): string {
+  if (period === 'month') return format(date, 'MM.yyyy');
+  if (period === 'year') return format(date, 'yyyy');
+  return formatDmyDate(date, language);
+}
 
 /** "1 425 000 PLN": whole units, every thousand grouped, as the chart's axis shows them. */
 function useFormatKpi(currency: FacilityCurrency) {
@@ -43,14 +45,18 @@ function useFormatKpi(currency: FacilityCurrency) {
 }
 
 /** The average and the highest utilization over the days shown, as tiles above the chart. */
-function UsageKpis({ usage, currency }: { usage: FacilityUsage; currency: FacilityCurrency }) {
+function UsageKpis({
+  utilization,
+  currency,
+}: {
+  utilization: FacilityUtilization;
+  currency: FacilityCurrency;
+}) {
   const { t } = useTranslation();
   const formatKpi = useFormatKpi(currency);
-  const kpis = usageKpis(usage);
-  if (!kpis) return null;
   const tiles = [
-    { labelKey: 'facilities.chart.kpi.average', value: kpis.average },
-    { labelKey: 'facilities.chart.kpi.max', value: kpis.max },
+    { labelKey: 'facilities.chart.kpi.average', value: utilization.average },
+    { labelKey: 'facilities.chart.kpi.max', value: utilization.max },
   ] as const;
 
   return (
@@ -90,44 +96,87 @@ function DownloadLink({
   );
 }
 
+/** A start or an end of the range: a day picker, or a month or a year picker. */
+function PeriodInput({
+  period,
+  id,
+  value,
+  minDate,
+  maxDate,
+  onChange,
+}: {
+  period: FacilityUsagePeriod;
+  id: string;
+  value: Date | null;
+  minDate: Date;
+  maxDate: Date;
+  onChange: (value: Date | null) => void;
+}) {
+  const size = { className: 'w-48 shrink-0', inputClassName: 'w-full min-w-0' };
+  return period === 'day' ? (
+    <DatePicker
+      id={id}
+      value={value}
+      minDate={minDate}
+      maxDate={maxDate}
+      onChange={onChange}
+      appendTo={document.body}
+      {...size}
+    />
+  ) : (
+    <PeriodPicker
+      id={id}
+      view={period}
+      value={value}
+      minDate={minDate}
+      maxDate={maxDate}
+      onChange={onChange}
+      {...size}
+    />
+  );
+}
+
+type UsageRange = Omit<FacilityUsageRequest, 'facilityId'>;
+
+/** The range a period opens on, as the service takes it. */
+function defaultRange(period: FacilityUsagePeriod, rule: UsageRangeRule): UsageRange {
+  return { period, from: rule.toText(rule.defaultFrom), to: rule.toText(rule.defaultTo) };
+}
+
 /**
- * The chart tab: the facility's limit day by day. It opens on the last month up to yesterday;
- * "Show data" draws the chosen days, at most a year back.
+ * The chart tab: the facility's limit by day, month or year. Each opens on its default range up
+ * to yesterday; "Show data" draws the chosen range within the period's limits.
  */
 export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const modesLabelId = useId();
   const rangeLabelId = useId();
   const fromId = useId();
   const toId = useId();
   const chart = useRef<ChartHandle>(null);
-  const [bounds] = useState(() => {
-    const lastDay = subDays(startOfDay(new Date()), 1);
-    return { first: subDays(lastDay, MAX_USAGE_DAYS - 1), last: lastDay };
-  });
-  const [range, setRange] = useState(() => ({
-    from: toDay(subDays(bounds.last, DEFAULT_USAGE_DAYS - 1)),
-    to: toDay(bounds.last),
-  }));
+  const [lastDay] = useState(() => lastUsageDay());
+  const [period, setPeriod] = useState<FacilityUsagePeriod>('day');
+  const rule = useMemo(() => usageRangeRule(period, lastDay), [period, lastDay]);
+  const [range, setRange] = useState(() => defaultRange(period, rule));
   const [draft, setDraft] = useState<{ from: Date | null; to: Date | null }>(() => ({
-    from: parseISO(range.from),
-    to: parseISO(range.to),
+    from: rule.defaultFrom,
+    to: rule.defaultTo,
   }));
-  // The pickers' limits do not stop a typed date, so the chosen days are checked here too,
-  // as days: a picker may return any time of the day.
-  const draftFrom = draft.from ? toDay(draft.from) : null;
-  const draftTo = draft.to ? toDay(draft.to) : null;
-  const draftValid =
-    draftFrom !== null &&
-    draftTo !== null &&
-    draftFrom <= draftTo &&
-    draftFrom >= toDay(bounds.first) &&
-    draftTo <= toDay(bounds.last);
-  // `currentData` belongs to the days asked for; `data` would keep the previous days' numbers.
+  const draftValid = isUsageRangeValid(rule, draft.from, draft.to);
+  // `currentData` belongs to the range asked for; `data` would keep the previous numbers.
   const { currentData, isError, refetch } = useGetFacilityUsageQuery({
     facilityId: facility.id,
     ...range,
   });
+
+  // A chip shows its period's default range at once; the pickers change it with "Show data".
+  const choosePeriod = (next: FacilityUsagePeriod) => {
+    if (next === period) return;
+    const nextRule = usageRangeRule(next, lastDay);
+    setPeriod(next);
+    setRange(defaultRange(next, nextRule));
+    setDraft({ from: nextRule.defaultFrom, to: nextRule.defaultTo });
+  };
 
   return (
     <>
@@ -146,12 +195,12 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
           <span id={modesLabelId} className="sr-only">
             {t('facilities.chart.modes')}
           </span>
-          {USAGE_MODES.map((mode) => (
+          {USAGE_PERIODS.map((mode) => (
             <FacilityChip
               key={mode.id}
-              selected={mode.id === 'daily'}
-              disabled={!mode.available}
-              className={twMerge('px-4 py-1.5', !mode.available && 'cursor-not-allowed opacity-50')}
+              selected={mode.id === period}
+              onClick={() => choosePeriod(mode.id)}
+              className="px-4 py-1.5"
             >
               {t(mode.labelKey)}
             </FacilityChip>
@@ -169,15 +218,15 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
             <label htmlFor={fromId} className="sr-only">
               {t('table.filters.from')}
             </label>
-            <DatePicker
+            {/* A new period gets new pickers: a day picker keeps no month and the other way. */}
+            <PeriodInput
+              key={period + '-from'}
+              period={period}
               id={fromId}
               value={draft.from}
-              minDate={bounds.first}
-              maxDate={draft.to ?? bounds.last}
+              minDate={rule.first}
+              maxDate={draft.to ?? rule.last}
               onChange={(date) => setDraft((current) => ({ ...current, from: date }))}
-              appendTo={document.body}
-              className="w-48 shrink-0"
-              inputClassName="w-full min-w-0"
             />
             <span aria-hidden="true" className="px-1 text-[var(--muted)]">
               -
@@ -185,15 +234,14 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
             <label htmlFor={toId} className="sr-only">
               {t('table.filters.to')}
             </label>
-            <DatePicker
+            <PeriodInput
+              key={period + '-to'}
+              period={period}
               id={toId}
               value={draft.to}
-              minDate={draft.from ?? bounds.first}
-              maxDate={bounds.last}
+              minDate={draft.from ?? rule.first}
+              maxDate={rule.last}
               onChange={(date) => setDraft((current) => ({ ...current, to: date }))}
-              appendTo={document.body}
-              className="w-48 shrink-0"
-              inputClassName="w-full min-w-0"
             />
             <Button
               className="ml-2"
@@ -202,13 +250,22 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
               size="medium"
               disabled={!draftValid}
               onClick={() => {
-                if (draftValid) setRange({ from: draftFrom, to: draftTo });
+                if (draft.from && draft.to && draftValid) {
+                  setRange({
+                    period,
+                    from: rule.toText(draft.from),
+                    to: rule.toText(draft.to),
+                  });
+                }
               }}
             />
           </div>
           {draftValid ? null : (
             <p role="alert" className="m-0 text-sm text-[var(--danger,#d70000)]">
-              {t('facilities.chart.range.invalid', { days: MAX_USAGE_DAYS })}
+              {t('facilities.chart.range.invalid', {
+                first: formatPeriod(rule.first, period, i18n.language),
+                last: formatPeriod(rule.last, period, i18n.language),
+              })}
             </p>
           )}
         </div>
@@ -217,11 +274,11 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
         <LoadFailed onRetry={() => void refetch()} />
       ) : currentData ? (
         <>
-          <UsageKpis usage={currentData.usage} currency={currentData.currency} />
-          {/* New days draw a new chart: no details card or scroll position from the old ones. */}
+          <UsageKpis utilization={currentData.utilization} currency={currentData.currency} />
+          {/* A new range draws a new chart: no details card or scroll position from the old one. */}
           <FacilityUsageChart
             ref={chart}
-            key={range.from + '/' + range.to}
+            key={range.period + '/' + range.from + '/' + range.to}
             number={facility.number}
             currency={currentData.currency}
             usage={currentData.usage}

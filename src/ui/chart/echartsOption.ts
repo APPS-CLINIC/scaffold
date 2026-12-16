@@ -142,7 +142,7 @@ export function buildEChartsOption(
       splitLine: { show: false },
     },
     series: series.flatMap((item, index) => {
-      const layout = seriesLayout(kind, index);
+      const layout = seriesLayout(kind, item, index);
       // A hidden series is left out: the bars above it in a stack drop down, and the bars
       // beside it take its room.
       if (item.hidden) return [];

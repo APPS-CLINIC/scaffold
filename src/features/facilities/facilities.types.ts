@@ -39,14 +39,30 @@ export interface FacilityAmounts {
   utilization: number | null;
 }
 
-/** A facility's limit day by day, in its contract currency: one value per day in each list. */
+/** The time a point of a facility's usage covers: a day, a month or a year. */
+export type FacilityUsagePeriod = 'day' | 'month' | 'year';
+
+/**
+ * A facility's limit period by period, in its contract currency: one value per period in each
+ * list. A day has its own amounts; a month or a year has the averages of its days.
+ */
 export interface FacilityUsage {
-  days: readonly Date[];
+  period: FacilityUsagePeriod;
+  /** The first day of every period, `YYYY-MM-DD`. */
+  starts: readonly string[];
   granted: readonly number[];
   used: readonly number[];
   available: readonly number[];
   /** Above the granted limit. */
   exceeded: readonly number[];
+  /** The highest utilization of a day in the period. */
+  maxUtilization: readonly number[];
+}
+
+/** The average and the highest utilization of a day over all the days asked for. */
+export interface FacilityUtilization {
+  average: number;
+  max: number;
 }
 
 /** A proposed FE presentation model, not a backend DTO or an agreed service contract. */
@@ -118,21 +134,30 @@ export interface FacilityDetailsResponse {
   parent: { id: string; number: string } | null;
 }
 
-/** One day of a facility's limit, in minor units of its contract currency. */
-export interface FacilityUsageDayDto {
-  /** `YYYY-MM-DD`. */
-  date: string;
+/**
+ * One period of a facility's limit, in minor units of its contract currency: a day's amounts,
+ * or the averages of the days of a month or a year. A day's utilization is what is used plus
+ * what is above the granted limit.
+ */
+export interface FacilityUsagePointDto {
+  /** The period's first day, `YYYY-MM-DD`. */
+  start: string;
   grantedMinor: number;
   usedMinor: number;
   availableMinor: number;
   /** Above the granted limit. */
   exceededMinor: number;
+  /** The highest utilization of a day in the period. */
+  maxUtilizationMinor: number;
 }
 
-/** A facility's limit for every day of the asked range, oldest first. */
+/** A facility's limit for every period of the asked range, oldest first. */
 export interface FacilityUsageResponse {
   currency: FacilityCurrency;
-  days: readonly FacilityUsageDayDto[];
+  period: FacilityUsagePeriod;
+  points: readonly FacilityUsagePointDto[];
+  /** Over all the days asked for, not over the points. */
+  utilization: { averageMinor: number; maxMinor: number };
 }
 
 export interface FacilityGroupSummary {

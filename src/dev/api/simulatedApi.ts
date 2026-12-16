@@ -1,5 +1,10 @@
+import { endOfMonth } from 'date-fns/endOfMonth';
+import { endOfYear } from 'date-fns/endOfYear';
+import { min } from 'date-fns/min';
 import { parseISO } from 'date-fns/parseISO';
-import type { FacilityQuery } from '@/features/facilities';
+import { startOfDay } from 'date-fns/startOfDay';
+import { subDays } from 'date-fns/subDays';
+import type { FacilityQuery, FacilityUsagePeriod } from '@/features/facilities';
 import {
   getFacilityPreviewChildren,
   getFacilityPreviewDetails,
@@ -48,11 +53,32 @@ function readListQuery(search: URLSearchParams): { query: FacilityQuery; cursor?
   };
 }
 
-/** A calendar day of the query string, `YYYY-MM-DD`. */
-function readDay(search: URLSearchParams, name: string): Date {
+/** How each period is written in the query string. */
+const PERIOD_FORMATS: Record<FacilityUsagePeriod, { pattern: RegExp; text: string }> = {
+  day: { pattern: /^\d{4}-\d{2}-\d{2}$/, text: 'YYYY-MM-DD' },
+  month: { pattern: /^\d{4}-\d{2}$/, text: 'YYYY-MM' },
+  year: { pattern: /^\d{4}$/, text: 'YYYY' },
+};
+
+function readPeriod(search: URLSearchParams): FacilityUsagePeriod {
+  const period = search.get('period');
+  if (period === 'day' || period === 'month' || period === 'year') return period;
+  throw new Error('period must be day, month or year');
+}
+
+/** The first day of a period in the query string: a day, a month or a year. */
+function readStart(search: URLSearchParams, name: string, period: FacilityUsagePeriod): Date {
   const value = search.get(name) ?? '';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error(`${name} must be a YYYY-MM-DD day`);
+  const { pattern, text } = PERIOD_FORMATS[period];
+  if (!pattern.test(value)) throw new Error(`${name} must be ${text}`);
   return parseISO(value);
+}
+
+/** The last day of the period that starts on `start`. */
+function periodEnd(start: Date, period: FacilityUsagePeriod): Date {
+  if (period === 'month') return startOfDay(endOfMonth(start));
+  if (period === 'year') return startOfDay(endOfYear(start));
+  return start;
 }
 
 interface SimulatedRoute {
@@ -100,10 +126,20 @@ const ROUTES: readonly SimulatedRoute[] = [
     answer: ([id = ''], search) => {
       const details = getFacilityPreviewDetails(id);
       if (!details) return NOT_FOUND();
-      const from = readDay(search, 'from');
-      const to = readDay(search, 'to');
+      const period = readPeriod(search);
+      const from = readStart(search, 'from', period);
+      const to = readStart(search, 'to', period);
       if (from > to) throw new Error('from must not be after to');
-      return json(buildFacilityUsageResponse(details.data, from, to));
+      // Days are known up to yesterday, so the current month or year ends there.
+      const yesterday = subDays(startOfDay(new Date()), 1);
+      return json(
+        buildFacilityUsageResponse(
+          details.data,
+          period,
+          from,
+          min([periodEnd(to, period), yesterday]),
+        ),
+      );
     },
   },
 ];

@@ -40,8 +40,9 @@ function hide(...ids: string[]): ChartSeries[] {
 }
 
 describe('seriesLayout', () => {
-  it('draws bars side by side, stacked, as lines, or stacked under the first series as a line', () => {
-    const layouts = (kind: ChartKind) => [0, 1, 2].map((index) => seriesLayout(kind, index));
+  it('draws bars side by side, stacked, as lines, or stacked under lines', () => {
+    const layouts = (kind: ChartKind) =>
+      [0, 1, 2].map((index) => seriesLayout(kind, undefined, index));
     expect(layouts('bar')).toEqual(Array(3).fill({ type: 'bar', stacked: false }));
     expect(layouts('stackedBar')).toEqual(Array(3).fill({ type: 'bar', stacked: true }));
     expect(layouts('line')).toEqual(Array(3).fill({ type: 'line', stacked: false }));
@@ -50,6 +51,9 @@ describe('seriesLayout', () => {
       { type: 'bar', stacked: true },
       { type: 'bar', stacked: true },
     ]);
+    // A series marked as a line joins the first one above the stack.
+    expect(seriesLayout('barLine', { line: true }, 3)).toEqual({ type: 'line', stacked: false });
+    expect(seriesLayout('stackedBar', { line: true }, 3)).toEqual({ type: 'bar', stacked: true });
   });
 });
 
@@ -278,6 +282,31 @@ describe('buildEChartsImageOption', () => {
     expect((option.series as EChartsSeries[]).map((item) => item.id)).toEqual([
       'granted',
       'available',
+    ]);
+  });
+
+  it('draws a series marked as a line as a line, also in a window of the columns', () => {
+    const days = Array.from({ length: 90 }, (_, index) => String(index));
+    const marked = [
+      ...series,
+      { id: 'max', name: 'Max', values: [9, 9, 9], color: '#444444', line: true },
+    ].map((item) => ({ ...item, values: days.map(Number) }));
+    const window = columnsInImage(
+      { categories: days, series: marked },
+      { first: 10, showAll: false },
+      'view',
+    );
+    const option = buildEChartsImageOption(
+      { ...input, ...window, background: 'white', legend: true },
+      palette,
+    );
+    expect(
+      (option.series as EChartsSeries[]).map((item) => [item.id, item.type, item.stack ?? null]),
+    ).toEqual([
+      ['granted', 'line', null],
+      ['used', 'bar', 'total'],
+      ['available', 'bar', 'total'],
+      ['max', 'line', null],
     ]);
   });
 
