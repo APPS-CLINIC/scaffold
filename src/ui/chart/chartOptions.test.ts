@@ -112,19 +112,42 @@ describe('buildEChartsOption', () => {
     ]);
   });
 
-  it('hides line points once the columns get dense', () => {
-    const dense = Array.from({ length: 32 }, (_, index) => String(index));
+  it('draws lines without points and bars with round tops, on no grid', () => {
+    expect(echartsSeries('line').map((item) => item.showSymbol)).toEqual([false, false, false]);
     const option = buildEChartsOption(
-      { kind: 'line', categories: dense, series, formatValue },
+      { kind: 'stackedBar', categories, series, formatValue, barRadius: 6 },
       palette,
       vi.fn(),
     );
-    expect((option.series as EChartsSeries[]).map((item) => item.showSymbol)).toEqual([
-      false,
-      false,
-      false,
+    expect(
+      (option.series as { itemStyle: { borderRadius: number[] } }[]).map(
+        (item) => item.itemStyle.borderRadius,
+      ),
+    ).toEqual([
+      [6, 6, 0, 0],
+      [6, 6, 0, 0],
+      [6, 6, 0, 0],
     ]);
-    expect(echartsSeries('line').every((item) => item.showSymbol)).toBe(true);
+    expect((option.yAxis as { splitLine: { show: boolean } }).splitLine.show).toBe(false);
+  });
+
+  it('labels only the columns asked for, or leaves the choice to the axis', () => {
+    const labelInterval = (option: ReturnType<typeof buildEChartsOption>) =>
+      (option.xAxis as { axisLabel: { interval?: (index: number) => boolean } }).axisLabel.interval;
+    const showColumnLabel = (index: number) => index !== 1;
+    const interval = labelInterval(
+      buildEChartsOption(
+        { kind: 'bar', categories, showColumnLabel, series, formatValue },
+        palette,
+        vi.fn(),
+      ),
+    );
+    expect([0, 1, 2].map((index) => interval?.(index))).toEqual([true, false, true]);
+    expect(
+      labelInterval(
+        buildEChartsOption({ kind: 'bar', categories, series, formatValue }, palette, vi.fn()),
+      ),
+    ).toBeUndefined();
   });
 
   it('shows the filter tool only with a label and calls back on its click', () => {
@@ -210,17 +233,28 @@ describe('columnsInImage', () => {
   const long = series.map((item) => ({ ...item, values: days.map(Number) }));
 
   it('holds the window in view while the plot scrolls, or every column', () => {
-    const view = columnsInImage(days, long, { first: 20, showAll: false }, 'view');
+    const chart = { categories: days, series: long };
+    const view = columnsInImage(chart, { first: 20, showAll: false }, 'view');
     expect(view.categories).toEqual(days.slice(20, 80));
     expect(view.series.map((item) => item.values.length)).toEqual([60, 60, 60]);
     expect(view.series[0]?.values[0]).toBe(20);
 
-    expect(columnsInImage(days, long, { first: 20, showAll: false }, 'all').categories).toBe(days);
-    expect(columnsInImage(days, long, { first: 20, showAll: true }, 'view').categories).toBe(days);
-    expect(columnsInImage(categories, series, { first: 0, showAll: false }, 'view')).toEqual({
+    expect(columnsInImage(chart, { first: 20, showAll: false }, 'all').categories).toBe(days);
+    expect(columnsInImage(chart, { first: 20, showAll: true }, 'view').categories).toBe(days);
+    expect(columnsInImage({ categories, series }, { first: 0, showAll: false }, 'view')).toEqual({
       categories,
       series,
     });
+  });
+
+  it('labels the same columns in the window as on the page', () => {
+    const showColumnLabel = (index: number) => index % 10 === 0;
+    const view = columnsInImage(
+      { categories: days, series: long, showColumnLabel },
+      { first: 25, showAll: false },
+      'view',
+    );
+    expect([0, 5, 15].map((index) => view.showColumnLabel?.(index))).toEqual([false, true, true]);
   });
 });
 

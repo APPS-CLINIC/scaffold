@@ -1,11 +1,12 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Download } from 'ing-react-icons';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subDays } from 'date-fns/subDays';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { Button, DatePicker, LoadingSpinner, twMerge } from '@/ui';
+import { Button, DatePicker, LoadingSpinner, twMerge, type ChartHandle } from '@/ui';
 import { useGetFacilityUsageQuery } from '../facilities.api';
 import { usageKpis } from '../facilities.formatters';
 import type { FacilityCurrency, FacilityRow, FacilityUsage } from '../facilities.types';
@@ -53,16 +54,39 @@ function UsageKpis({ usage, currency }: { usage: FacilityUsage; currency: Facili
   ] as const;
 
   return (
-    <dl className="m-0 mb-6 grid gap-4 sm:grid-cols-3">
+    <dl className="m-0 mb-8 grid gap-4 sm:grid-cols-3">
       {tiles.map((tile) => (
-        <div key={tile.labelKey} className="rounded bg-[var(--surface-muted)] px-4 py-3">
+        <div key={tile.labelKey} className="rounded bg-[var(--surface-muted)] px-6 py-5">
           <dt className="text-sm text-[var(--muted)]">{t(tile.labelKey)}</dt>
-          <dd className="m-0 mt-1 font-bold tabular-nums text-[var(--text)]">
+          <dd className="m-0 mt-2 text-lg font-bold tabular-nums text-[var(--text)]">
             {formatKpi(tile.value)}
           </dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** A download in the tab's top right corner: an orange arrow and an underlined name. */
+function DownloadLink({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="group inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-sm text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <Download aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]" />
+      <span className="underline group-hover:no-underline">{label}</span>
+    </button>
   );
 }
 
@@ -76,6 +100,7 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
   const rangeLabelId = useId();
   const fromId = useId();
   const toId = useId();
+  const chart = useRef<ChartHandle>(null);
   const [bounds] = useState(() => {
     const lastDay = subDays(startOfDay(new Date()), 1);
     return { first: subDays(lastDay, MAX_USAGE_DAYS - 1), last: lastDay };
@@ -106,9 +131,18 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
 
   return (
     <>
-      <h4 className="mb-4 mt-0 text-base font-bold text-[var(--text)]">{facility.number}</h4>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div role="group" aria-labelledby={modesLabelId} className="flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <h4 className="m-0 text-base font-bold text-[var(--text)]">{facility.number}</h4>
+        <div className="flex flex-wrap items-center gap-6">
+          <DownloadLink
+            label={t('common.chart.image.open')}
+            disabled={!currentData}
+            onClick={() => chart.current?.openImageDialog()}
+          />
+        </div>
+      </div>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div role="group" aria-labelledby={modesLabelId} className="flex flex-wrap gap-3">
           <span id={modesLabelId} className="sr-only">
             {t('facilities.chart.modes')}
           </span>
@@ -117,7 +151,7 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
               key={mode.id}
               selected={mode.id === 'daily'}
               disabled={!mode.available}
-              className={twMerge(!mode.available && 'cursor-not-allowed opacity-50')}
+              className={twMerge('px-4 py-1.5', !mode.available && 'cursor-not-allowed opacity-50')}
             >
               {t(mode.labelKey)}
             </FacilityChip>
@@ -142,11 +176,11 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
               maxDate={draft.to ?? bounds.last}
               onChange={(date) => setDraft((current) => ({ ...current, from: date }))}
               appendTo={document.body}
-              className="w-40 shrink-0"
+              className="w-48 shrink-0"
               inputClassName="w-full min-w-0"
             />
-            <span aria-hidden="true" className="text-[var(--muted)]">
-              –
+            <span aria-hidden="true" className="px-1 text-[var(--muted)]">
+              -
             </span>
             <label htmlFor={toId} className="sr-only">
               {t('table.filters.to')}
@@ -158,10 +192,11 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
               maxDate={bounds.last}
               onChange={(date) => setDraft((current) => ({ ...current, to: date }))}
               appendTo={document.body}
-              className="w-40 shrink-0"
+              className="w-48 shrink-0"
               inputClassName="w-full min-w-0"
             />
             <Button
+              className="ml-2"
               label={t('facilities.chart.show')}
               style="filled"
               size="medium"
@@ -185,6 +220,7 @@ export function FacilityUsageChartTab({ facility }: { facility: FacilityRow }) {
           <UsageKpis usage={currentData.usage} currency={currentData.currency} />
           {/* New days draw a new chart: no details card or scroll position from the old ones. */}
           <FacilityUsageChart
+            ref={chart}
             key={range.from + '/' + range.to}
             number={facility.number}
             currency={currentData.currency}

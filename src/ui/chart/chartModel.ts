@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 /** Bars side by side, one stack of bars, lines, or stacked bars with the first series as a line. */
 export type ChartKind = 'bar' | 'stackedBar' | 'line' | 'barLine';
 
@@ -22,6 +24,13 @@ export interface ChartProps {
   kind: ChartKind;
   /** One label per column, in order. */
   categories: readonly string[];
+  /**
+   * Which columns show their label under the plot; the axis picks them itself without it. Keep
+   * it stable: a new function redraws the chart.
+   */
+  showColumnLabel?: (index: number) => boolean;
+  /** The name of the column axis, under its end, such as "Period". */
+  categoryAxisName?: string;
   series: readonly ChartSeries[];
   /** The chart's accessible name. */
   label: string;
@@ -31,15 +40,33 @@ export interface ChartProps {
   formatValue: (value: number) => string;
   /** The unit of every value, such as a currency code: above the value axis and after amounts. */
   unit?: string;
+  /**
+   * Rounds the top corners of every bar, in pixels. A bar is never rounded more than half its
+   * width, so a large value gives round caps.
+   */
+  barRadius?: number;
   /** One heading per column, such as its date. With it, a click on a column shows its values. */
   columnTitles?: readonly string[];
   /** The amounts a click on a column shows; `formatValue` by default. */
   formatAmount?: (value: number) => string;
   /** Draws a filter icon in the chart's top right corner; a click on it calls `onOpen`. */
   filter?: ChartFilterAction;
-  /** With a file name, a link above the plot saves the chart as a PNG or SVG image. */
+  /** With a file name, the chart can be saved as an image. */
   exportFileName?: string;
+  /**
+   * Whether the chart shows its own link to save an image, above the plot. Without it the page
+   * offers the image elsewhere and opens it through the handle in `ref`.
+   */
+  imageLink?: boolean;
+  /** Opens the image dialog from outside the chart. */
+  ref?: Ref<ChartHandle>;
   className?: string;
+}
+
+/** What a page can ask of a chart it holds. */
+export interface ChartHandle {
+  /** Opens the dialog that saves the chart as an image; nothing without `exportFileName`. */
+  openImageDialog: () => void;
 }
 
 /** What an image of a chart holds and how it is saved. */
@@ -66,7 +93,7 @@ export const DEFAULT_CHART_IMAGE_OPTIONS: ChartImageOptions = {
 /** A chart to draw into an image, apart from the one on the page. */
 export type ChartImageRequest = Pick<
   ChartProps,
-  'kind' | 'categories' | 'series' | 'formatValue' | 'unit'
+  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'unit' | 'barRadius'
 > & {
   /** Of the image, in CSS pixels. */
   width: number;
@@ -100,7 +127,15 @@ export interface ColumnView {
 /** What a library draws: the plot alone, inside the shared frame. */
 export type PlotProps = Pick<
   ChartProps,
-  'kind' | 'categories' | 'series' | 'label' | 'height' | 'formatValue' | 'filter'
+  | 'kind'
+  | 'categories'
+  | 'showColumnLabel'
+  | 'series'
+  | 'label'
+  | 'height'
+  | 'formatValue'
+  | 'barRadius'
+  | 'filter'
 > & {
   /** Called on a click on a column with something drawn in it. Read when called. */
   onColumn: (hit: ColumnHit) => void;
@@ -152,8 +187,14 @@ export function columnTop(
   return top;
 }
 
-/** In pixels; a column of few days keeps slim bars. */
-export const MAX_BAR_WIDTH = 32;
+/** In pixels; a column of few days keeps its bars from growing into blocks. */
+export const MAX_BAR_WIDTH = 80;
+
+/** The part of a column its bars take; the rest is the gap to the next column. */
+export const BAR_COLUMN_SHARE = 0.6;
+
+/** Between bars side by side in one column, as a part of a bar's width. */
+export const BAR_GAP = 0.3;
 
 /** Bars side by side in a column: one for a stack, one for each visible bar otherwise. */
 export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): number {
@@ -165,6 +206,16 @@ export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): n
 
 /** Half the width of a column of points only. */
 export const POINT_COLUMN_HALF_WIDTH = 4;
+
+/** How wide a column's bars are together, in pixels, as the chart draws them. */
+export function columnBarsWidth(columnWidth: number, bars: number): number {
+  if (bars === 0) return 2 * POINT_COLUMN_HALF_WIDTH;
+  const bar = Math.min(
+    MAX_BAR_WIDTH,
+    (columnWidth * BAR_COLUMN_SHARE) / (bars + BAR_GAP * (bars - 1)),
+  );
+  return bars * bar + BAR_GAP * bar * (bars - 1);
+}
 
 /** Above this many columns a plot that can scroll shows this many at a time. */
 export const MAX_VISIBLE_COLUMNS = 60;
@@ -184,24 +235,25 @@ export function firstInView(count: number, first: number): number {
 
 /** The columns an image holds: the window in view while the plot scrolls, or all of them. */
 export function columnsInImage(
-  categories: readonly string[],
-  series: readonly ChartSeries[],
+  {
+    categories,
+    series,
+    showColumnLabel,
+  }: Pick<ChartImageRequest, 'categories' | 'series' | 'showColumnLabel'>,
   view: ColumnView,
   columns: ChartImageOptions['columns'],
-): { categories: readonly string[]; series: readonly ChartSeries[] } {
+): Pick<ChartImageRequest, 'categories' | 'series' | 'showColumnLabel'> {
   if (columns === 'all' || view.showAll || !scrolls(categories.length)) {
-    return { categories, series };
+    return { categories, series, showColumnLabel };
   }
   const first = firstInView(categories.length, view.first);
   const end = first + MAX_VISIBLE_COLUMNS;
   return {
     categories: categories.slice(first, end),
     series: series.map((item) => ({ ...item, values: item.values.slice(first, end) })),
+    showColumnLabel: showColumnLabel && ((index) => showColumnLabel(index + first)),
   };
 }
-
-/** Points are drawn on a line only while they stay apart. */
-export const MAX_COLUMNS_WITH_POINTS = 31;
 
 /** A funnel in a 24 × 24 box, the same in both libraries. */
 export const FILTER_ICON_PATH = 'M3 4h18l-7 8.5V19l-4 2v-8.5z';

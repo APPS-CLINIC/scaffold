@@ -82,6 +82,7 @@ export const pl = {
   'facilities.chart.range.invalid':
     'Wybierz daty z ostatnich {{days}} dni, od wcześniejszej do późniejszej.',
   'facilities.chart.show': 'Pokaż dane',
+  'facilities.chart.period': 'Okres',
   'facilities.chart.kpi.average': 'Średnie wykorzystanie',
   'facilities.chart.kpi.max': 'Maksymalne wykorzystanie',
   'facilities.page.title': 'Facility',
@@ -109,7 +110,7 @@ export const pl = {
   'common.chart.closeDetails': 'Zamknij szczegóły',
   'common.chart.showAll': 'Pokaż wszystkie',
   'common.chart.scroll': 'Przewijaj',
-  'common.chart.image.open': 'Pobierz (png, svg)',
+  'common.chart.image.open': 'Pobierz (.png)',
   'common.chart.image.title': 'Pobierz wykres',
   'common.chart.image.format': 'Format',
   'common.chart.image.background': 'Tło',

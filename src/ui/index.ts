@@ -175,6 +175,7 @@ export type { Toast, ToastAction, ToastApi, ToastHandle } from './toast/Toast.co
 export {
   Chart,
   type ChartFilterAction,
+  type ChartHandle,
   type ChartKind,
   type ChartProps,
   type ChartSeries,

@@ -1,8 +1,9 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import {
+  BAR_COLUMN_SHARE,
+  BAR_GAP,
   FILTER_ICON_PATH,
   MAX_BAR_WIDTH,
-  MAX_COLUMNS_WITH_POINTS,
   MAX_VISIBLE_COLUMNS,
   SCROLL_BAR_SPACE,
   firstInView,
@@ -13,7 +14,7 @@ import type { ChartImageOptions, ChartImageRequest, ChartPalette, ChartProps } f
 
 export type EChartsOptionInput = Pick<
   ChartProps,
-  'kind' | 'categories' | 'series' | 'formatValue'
+  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'barRadius'
 > & {
   /** With a label, the toolbox shows the filter icon. */
   filterLabel?: string;
@@ -34,8 +35,10 @@ export function buildEChartsOption(
   {
     kind,
     categories,
+    showColumnLabel,
     series,
     formatValue,
+    barRadius = 0,
     filterLabel,
     first = 0,
     showAll = false,
@@ -124,14 +127,19 @@ export function buildEChartsOption(
       type: 'category',
       data: [...categories],
       // A label may hold a line break, such as the year under the day.
-      axisLabel: { ...text, lineHeight: 16 },
+      axisLabel: {
+        ...text,
+        lineHeight: 16,
+        ...(showColumnLabel ? { interval: (index: number) => showColumnLabel(index) } : {}),
+      },
       axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
     },
     yAxis: {
       type: 'value',
       axisLabel: { ...text, formatter: (value: number) => formatValue(value) },
-      splitLine: { lineStyle: { color: palette.gridLine } },
+      // The bars and the lines stand on a clear background, with no grid behind them.
+      splitLine: { show: false },
     },
     series: series.flatMap((item, index) => {
       const layout = seriesLayout(kind, index);
@@ -147,10 +155,17 @@ export function buildEChartsOption(
           color: item.color,
           ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
-            ? { barMaxWidth: MAX_BAR_WIDTH, emphasis: { disabled: true } }
+            ? {
+                barMaxWidth: MAX_BAR_WIDTH,
+                barCategoryGap: Math.round((1 - BAR_COLUMN_SHARE) * 100) + '%',
+                barGap: Math.round(BAR_GAP * 100) + '%',
+                // Every bar of a stack is rounded on top, the one under another one too.
+                itemStyle: { borderRadius: [barRadius, barRadius, 0, 0] },
+                emphasis: { disabled: true },
+              }
             : {
-                showSymbol: categories.length <= MAX_COLUMNS_WITH_POINTS,
-                lineStyle: { width: 2 },
+                showSymbol: false,
+                lineStyle: { width: 3 },
                 emphasis: { disabled: true },
                 z: 3,
               }),
@@ -165,7 +180,7 @@ export const IMAGE_LEGEND_SPACE = 40;
 
 export type EChartsImageOptionInput = Pick<
   ChartImageRequest,
-  'kind' | 'categories' | 'series' | 'formatValue' | 'unit'
+  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'unit' | 'barRadius'
 > &
   Pick<ChartImageOptions, 'background' | 'legend'>;
 
@@ -175,14 +190,24 @@ export type EChartsImageOptionInput = Pick<
  * the plot when asked. The page shows those around the plot, outside the canvas.
  */
 export function buildEChartsImageOption(
-  { kind, categories, series, formatValue, unit, background, legend }: EChartsImageOptionInput,
+  {
+    kind,
+    categories,
+    showColumnLabel,
+    series,
+    formatValue,
+    unit,
+    barRadius,
+    background,
+    legend,
+  }: EChartsImageOptionInput,
   screenPalette: ChartPalette,
 ): EChartsCoreOption {
   // An SVG keeps the font inside a quoted style attribute, so a font name such as
   // "Segoe UI" has to be quoted with single quotes there.
   const palette = { ...screenPalette, fontFamily: screenPalette.fontFamily.replaceAll('"', "'") };
   const option = buildEChartsOption(
-    { kind, categories, series, formatValue, showAll: true },
+    { kind, categories, showColumnLabel, series, formatValue, barRadius, showAll: true },
     palette,
     () => {},
   );

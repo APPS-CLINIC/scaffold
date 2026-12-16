@@ -17,6 +17,8 @@ vi.mock('@/ui/chart/EChartsChart', () => ({
   EChartsChart: ({
     kind,
     categories,
+    showColumnLabel,
+    categoryAxisName,
     series,
     label,
     unit,
@@ -29,6 +31,13 @@ vi.mock('@/ui/chart/EChartsChart', () => ({
       </figcaption>
       <p>
         {unit}: {categories.at(-1)?.replace('\n', ' / ')} ({columnTitles?.at(-1)}), {exportFileName}
+      </p>
+      <p>
+        {categoryAxisName}:{' '}
+        {categories
+          .filter((_, index) => showColumnLabel?.(index) ?? true)
+          .map((name) => name.replace('\n', ' '))
+          .join(', ')}
       </p>
     </figure>
   ),
@@ -206,7 +215,10 @@ describe('FacilityPage', () => {
       i18n.t(`facilities.chart.series.${id}`),
     );
     expect(chart).toHaveTextContent(`barLine: 31 days, ${names.join(' + ')}`);
-    expect(chart).toHaveTextContent('PLN: 07 Gru / 2026 (07.12.2026), facility-F-1006');
+    expect(chart).toHaveTextContent('PLN: 7 Gru / 2026 (07.12.2026), facility-F-1006');
+    // The first day and the first of every month are labelled under the plot.
+    expect(chart).toHaveTextContent('Okres: 7 Lis 2026, 1 Gru 2026');
+    expect(within(section).getByRole('button', { name: 'Pobierz (.png)' })).toBeEnabled();
 
     // Only daily data is built; the other two are there, but cannot be chosen.
     const modes = within(section).getByRole('group', { name: 'Rodzaj danych' });

@@ -80,6 +80,7 @@ export const en: Record<MessageKey, string> = {
   'facilities.chart.range.invalid':
     'Choose dates within the last {{days}} days, the earlier one first.',
   'facilities.chart.show': 'Show data',
+  'facilities.chart.period': 'Period',
   'facilities.chart.kpi.average': 'Average utilization',
   'facilities.chart.kpi.max': 'Maximum utilization',
   'facilities.page.title': 'Facility',
@@ -107,7 +108,7 @@ export const en: Record<MessageKey, string> = {
   'common.chart.closeDetails': 'Close details',
   'common.chart.showAll': 'Show all',
   'common.chart.scroll': 'Scroll',
-  'common.chart.image.open': 'Download (png, svg)',
+  'common.chart.image.open': 'Download (.png)',
   'common.chart.image.title': 'Download the chart',
   'common.chart.image.format': 'Format',
   'common.chart.image.background': 'Background',

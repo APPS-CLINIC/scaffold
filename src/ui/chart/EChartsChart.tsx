@@ -7,10 +7,9 @@ import { DataZoomSliderComponent, GridComponent, ToolboxComponent } from 'echart
 import { CanvasRenderer } from 'echarts/renderers';
 import { ChartFrame } from './ChartFrame';
 import {
-  MAX_BAR_WIDTH,
-  POINT_COLUMN_HALF_WIDTH,
   SCROLL_BAR_SPACE,
   barsInColumn,
+  columnBarsWidth,
   columnTop,
   readChartPalette,
   scrolls,
@@ -42,15 +41,24 @@ function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): Column
   const [middle = x, high = y] = pixel(index, top);
   const [, bottom = y] = pixel(index, 0);
   const column = count > 1 ? Math.abs((pixel(1, 0)[0] ?? 0) - (pixel(0, 0)[0] ?? 0)) : 0;
-  // ECharts leaves a fifth of a column between groups and 30% of a bar between bars.
-  const bars = barsInColumn(plot.kind, plot.series);
-  const bar = Math.min(MAX_BAR_WIDTH, (column * 0.8) / (bars + 0.3 * (bars - 1)));
-  const half = bars === 0 ? POINT_COLUMN_HALF_WIDTH : (bars * bar + 0.3 * bar * (bars - 1)) / 2;
+  // The same gaps the option gives ECharts, so the outline hugs the bars.
+  const half = columnBarsWidth(column, barsInColumn(plot.kind, plot.series)) / 2;
   return { index, x: middle, left: middle - half, right: middle + half, top: high, bottom };
 }
 
 function EChartsPlot(props: PlotProps) {
-  const { kind, categories, series, label, height, formatValue, filter, view } = props;
+  const {
+    kind,
+    categories,
+    showColumnLabel,
+    series,
+    label,
+    height,
+    formatValue,
+    barRadius,
+    filter,
+    view,
+  } = props;
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
@@ -95,8 +103,10 @@ function EChartsPlot(props: PlotProps) {
         {
           kind,
           categories,
+          showColumnLabel,
           series,
           formatValue,
+          barRadius,
           filterLabel,
           first: latest.current.view.first,
           showAll,
@@ -111,7 +121,17 @@ function EChartsPlot(props: PlotProps) {
       ),
       { notMerge: true },
     );
-  }, [kind, categories, series, formatValue, filterLabel, showAll, viewLabel]);
+  }, [
+    kind,
+    categories,
+    showColumnLabel,
+    series,
+    formatValue,
+    barRadius,
+    filterLabel,
+    showAll,
+    viewLabel,
+  ]);
 
   const plotHeight = height + (scrolls(categories.length) && !showAll ? SCROLL_BAR_SPACE : 0);
   return (
