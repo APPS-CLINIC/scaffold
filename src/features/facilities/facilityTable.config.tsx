@@ -26,7 +26,12 @@ export function createFacilityTableConfig({
   onOpenRelated,
   onLoadChildren,
   facilityTypes,
-}: Actions & { facilityTypes: readonly string[] }) {
+  showCustomer = false,
+}: Actions & {
+  facilityTypes: readonly string[];
+  /** A structure can hold other customers' facilities, so it names each one's customer. */
+  showCustomer?: boolean;
+}) {
   const config: GenericDataTableConfig<FacilityTableRow> = {
     id: 'facilities',
     dataKey: 'key',
@@ -46,6 +51,16 @@ export function createFacilityTableConfig({
           />
         ),
       },
+      ...(showCustomer
+        ? [
+            {
+              field: 'customerName' as const,
+              labelKey: 'facilities.table.customerName' as const,
+              width: 180,
+              component: TextCell,
+            },
+          ]
+        : []),
       {
         field: 'description',
         labelKey: 'facilities.table.description',

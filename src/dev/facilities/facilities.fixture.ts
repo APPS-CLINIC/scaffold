@@ -31,6 +31,7 @@ function row(id: string, overrides: Partial<FacilityRow> = {}): FacilityRow {
     group: 'LENDING',
     type: 'AGGREGATED',
     description: 'Example credit facility',
+    customerName: 'Example company',
     commitment: 'C',
     contractCurrency: 'PLN',
     expiryDate: '2027-09-29',
@@ -60,7 +61,12 @@ const records: Omit<FacilityNodeDto, 'hasChildren' | 'childrenCount'>[] = [
   },
   { key: 'lending-3', parentKey: 'lending-2', businessLevel: 3, data: row('1003') },
   { key: 'lending-4', parentKey: 'lending-3', businessLevel: 4, data: row('1004') },
-  { key: 'lending-5', parentKey: 'lending-4', businessLevel: 5, data: row('1005') },
+  {
+    key: 'lending-5',
+    parentKey: 'lending-4',
+    businessLevel: 5,
+    data: row('1005', { customerName: 'Example partner company' }),
+  },
   {
     key: 'lending-6',
     parentKey: 'lending-5',

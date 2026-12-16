@@ -169,12 +169,37 @@ describe('FacilitiesView', () => {
     await user.click(screen.getByRole('button', { name: 'Lending (inc. TFS) (8)' }));
     expect(url()).toContain('group=LENDING');
     expect(url()).toContain('utm_source=review');
-    const summary = screen.getByRole('region', { name: 'Summary of selected groups' });
-    expect(within(summary).getByText('€200,000.00')).toBeInTheDocument();
+    // The title names the groups summed, as the design does.
+    const summary = screen.getByRole('region', { name: 'Summary · Lending (inc. TFS)' });
+    expect(
+      within(summary).getByRole('heading', { name: 'Summary · Lending (inc. TFS)' }),
+    ).toBeInTheDocument();
+    expect(within(summary).getByText('EUR 200,000.00')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'F-2001' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'All' }));
     expect(url()).not.toContain('group=');
     expect(screen.getByRole('link', { name: 'F-2001' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', {
+        name: 'Summary · Lending (inc. TFS) · TFS · Intraday · Investment · Card limits · Other',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a facility's full structure without group chips and summary, naming each customer", () => {
+    renderView('/facilities', { variant: 'structure' });
+    expect(screen.queryByRole('group', { name: 'Facility groups' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Summary/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Facility level' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Customer name' })).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: 'F-1001' }).closest('tr');
+    expect(within(row as HTMLElement).getByText('Example company')).toBeInTheDocument();
+  });
+
+  it("names no customer in the customer's own facilities", () => {
+    renderView();
+    expect(screen.getByRole('group', { name: 'Facility groups' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Customer name' })).not.toBeInTheDocument();
   });
 
   it('opens the tree to the chosen facility level without hiding rows or touching the URL', async () => {
@@ -266,7 +291,7 @@ describe('FacilitiesView', () => {
       'true',
     );
     const row = screen.getByRole('link', { name: 'F-1006' }).closest('tr');
-    expect(within(row as HTMLElement).getByText('€100,000.00')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('EUR 100,000.00')).toBeInTheDocument();
   });
 
   it('keeps all icon slots, explains inactive actions and opens related data from an active panel', async () => {

@@ -18,8 +18,10 @@ import { Logo } from '@/components/Logo';
  * navigation policy and gives this component one render model for global and
  * contextual modes. Deep links, back/forward and programmatic navigation
  * therefore reconstruct the same state without policy branches in JSX.
+ *
+ * Without `navigation` the bar keeps the logo and the items on the right, with no tabs.
  */
-export const TopBarCustom = () => {
+export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const pathname = useAppSelector(selectPathname);
@@ -86,17 +88,19 @@ export const TopBarCustom = () => {
         />,
       ]}
     >
-      <TabMenu
-        activeIndex={topNavigation.activeIndex}
-        items={topNavigation.items.map((tab) => ({ label: t(tab.labelKey) }))}
-        // The prop is typed as Dispatch<SetStateAction<number>>, so it must
-        // also accept an updater function; resolve it against the current index.
-        onChangeActiveIndex={(value: SetStateAction<number>) => {
-          const index = typeof value === 'function' ? value(topNavigation.activeIndex) : value;
-          const item = topNavigation.items[index];
-          if (item) navigate(item.path);
-        }}
-      />
+      {navigation ? (
+        <TabMenu
+          activeIndex={topNavigation.activeIndex}
+          items={topNavigation.items.map((tab) => ({ label: t(tab.labelKey) }))}
+          // The prop is typed as Dispatch<SetStateAction<number>>, so it must
+          // also accept an updater function; resolve it against the current index.
+          onChangeActiveIndex={(value: SetStateAction<number>) => {
+            const index = typeof value === 'function' ? value(topNavigation.activeIndex) : value;
+            const item = topNavigation.items[index];
+            if (item) navigate(item.path);
+          }}
+        />
+      ) : null}
     </TopBar>
   );
 };

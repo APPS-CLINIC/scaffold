@@ -1,18 +1,18 @@
-import type { ListQuery } from '@/features/urlState/urlState.schema';
 import { filterFacilities, includesFacilityGroup } from '@/features/facilities/facilities.filters';
 import { FACILITY_GROUPS } from '@/features/facilities/facilities.types';
 import type {
   FacilityChildrenResponse,
+  FacilityDetailsResponse,
   FacilityNode,
   FacilityNodeDto,
+  FacilityQuery,
   FacilityRootsResponse,
   FacilitySnapshot,
 } from '@/features/facilities';
 import { facilityPreviewCatalogue, facilityPreviewSnapshot } from './facilities.fixture';
 
-export type FacilityPreviewQuery = Pick<ListQuery, 'q' | 'filters'>;
 export interface FacilityChildrenRequest {
-  query: FacilityPreviewQuery;
+  query: FacilityQuery;
   parentKey: string | null;
   cursor?: string;
 }
@@ -59,7 +59,7 @@ function page(
 
 /** Simulated service operation: query the whole catalogue, send only a root page. */
 export function getFacilityPreviewRoots(
-  query: FacilityPreviewQuery,
+  query: FacilityQuery,
   cursor?: string,
   source: FacilityPreviewSource = defaultSource,
 ): FacilityRootsResponse {
@@ -96,7 +96,14 @@ export function getFacilityPreviewChildren(
   return page(parent.children, parentKey, source.childPageSize ?? 1, cursor);
 }
 
-/** Detail data is looked up separately from the partially loaded table. */
-export function getFacilityPreviewDetail(id: string): FacilityNodeDto | undefined {
-  return facilityPreviewCatalogue.find((node) => node.data.id === id);
+/** A facility's own page, looked up apart from the partially loaded table. */
+export function getFacilityPreviewDetails(id: string): FacilityDetailsResponse | undefined {
+  const node = facilityPreviewCatalogue.find((item) => item.data.id === id);
+  if (!node) return undefined;
+  const parent = facilityPreviewCatalogue.find((item) => item.key === node.parentKey);
+  return {
+    businessLevel: node.businessLevel,
+    data: node.data,
+    parent: parent ? { id: parent.data.id, number: parent.data.number } : null,
+  };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getFacilityPreviewChildren, getFacilityPreviewRoots } from './facilitiesPreview.service';
 
 const query = { q: '', filters: {} };
-describe('Facilities proposed transport responses', () => {
+describe('Simulated facilities answers', () => {
   it('sends roots only, with direct-child metadata and no descendants or client state', () => {
     const response = getFacilityPreviewRoots(query);
     expect(response.parentKey).toBeNull();
