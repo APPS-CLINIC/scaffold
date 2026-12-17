@@ -188,8 +188,9 @@ export function seriesLayout(
 }
 
 /**
- * The highest value drawn in a column: the top of its visible bars or its highest visible point.
- * Null when nothing is drawn there.
+ * Where a clicked column is outlined: the top of its visible bars, or its highest visible point
+ * when no bar is drawn. Lines above the bars stay outside the outline. Null when nothing is
+ * drawn there.
  */
 export function columnTop(
   kind: ChartKind,
@@ -197,20 +198,27 @@ export function columnTop(
   index: number,
 ): number | null {
   let stack = 0;
-  let top: number | null = null;
+  let bars: number | null = null;
+  let points: number | null = null;
   series.forEach((item, position) => {
     if (item.hidden) return;
     const layout = seriesLayout(kind, item, position);
     const value = item.values[index] ?? 0;
-    if (layout.type === 'bar' && layout.stacked) stack += value;
-    const height = layout.type === 'bar' && layout.stacked ? stack : value;
-    top = Math.max(top ?? 0, height);
+    if (layout.type === 'line') {
+      points = Math.max(points ?? 0, value);
+      return;
+    }
+    if (layout.stacked) stack += value;
+    bars = Math.max(bars ?? 0, layout.stacked ? stack : value);
   });
-  return top;
+  return bars ?? points;
 }
 
 /** In pixels, unless a chart sets its own; a few columns keep their bars from growing into blocks. */
 export const MAX_BAR_WIDTH = 80;
+
+/** In pixels: a full window of sixty columns still gets bars this wide. */
+export const MIN_BAR_WIDTH = 8;
 
 /** The part of a column its bars take; the rest is the gap to the next column. */
 export const BAR_COLUMN_SHARE = 0.6;
@@ -229,16 +237,20 @@ export function barsInColumn(kind: ChartKind, series: readonly ChartSeries[]): n
 /** Half the width of a column of points only. */
 export const POINT_COLUMN_HALF_WIDTH = 4;
 
-/** How wide a column's bars are together, in pixels, as the chart draws them. */
+/**
+ * How wide a column's bars are together, in pixels, as the chart draws them. `minBarWidth` is 0
+ * when all of more than sixty columns are shown at once, so their bars stay apart.
+ */
 export function columnBarsWidth(
   columnWidth: number,
   bars: number,
   maxBarWidth = MAX_BAR_WIDTH,
+  minBarWidth = MIN_BAR_WIDTH,
 ): number {
   if (bars === 0) return 2 * POINT_COLUMN_HALF_WIDTH;
-  const bar = Math.min(
-    maxBarWidth,
-    (columnWidth * BAR_COLUMN_SHARE) / (bars + BAR_GAP * (bars - 1)),
+  const bar = Math.max(
+    minBarWidth,
+    Math.min(maxBarWidth, (columnWidth * BAR_COLUMN_SHARE) / (bars + BAR_GAP * (bars - 1))),
   );
   return bars * bar + BAR_GAP * bar * (bars - 1);
 }

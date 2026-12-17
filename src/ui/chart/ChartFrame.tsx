@@ -48,10 +48,11 @@ interface OpenColumn {
 const CARD_GAP = 12;
 /** An image is never narrower than this, in CSS pixels. */
 const MIN_IMAGE_WIDTH = 320;
-/** Between the bars and the outline around them. */
-const OUTLINE_GAP = 3;
-/** The outline's corners; a slim column gets round ends instead. */
-const OUTLINE_RADIUS = 12;
+/**
+ * From the bars to the outer edge of the outline around them: a 2 px gap, then its 2 px line,
+ * which its `border-2` class draws inside its box.
+ */
+const OUTLINE_OFFSET = 2 + 2;
 
 function SeriesMarker({
   kind,
@@ -217,12 +218,11 @@ export function ChartFrame({
       return next;
     });
 
-  // Only what the column holds: a hidden series or a zero amount is left out.
+  // Every ticked series, a zero amount too; a hidden series is left out.
   const rows = hit
-    ? drawn.flatMap((item, index) => {
-        const value = item.values[hit.index] ?? 0;
-        return item.hidden || value === 0 ? [] : [{ item, index, value }];
-      })
+    ? drawn.flatMap((item, index) =>
+        item.hidden ? [] : [{ item, index, value: item.values[hit.index] ?? 0 }],
+      )
     : [];
 
   // The image holds the series ticked on the page and the columns the dialog asks for.
@@ -313,11 +313,12 @@ export function ChartFrame({
               aria-hidden="true"
               className="pointer-events-none absolute border-2 border-[var(--text)]"
               style={{
-                left: hit.left - OUTLINE_GAP,
-                width: hit.right - hit.left + 2 * OUTLINE_GAP,
-                top: hit.top - OUTLINE_GAP,
-                height: Math.max(hit.bottom - hit.top + 2 * OUTLINE_GAP, 4),
-                borderRadius: Math.min((hit.right - hit.left) / 2 + OUTLINE_GAP, OUTLINE_RADIUS),
+                left: hit.left - OUTLINE_OFFSET,
+                width: hit.right - hit.left + 2 * OUTLINE_OFFSET,
+                top: hit.top - OUTLINE_OFFSET,
+                height: hit.bottom - hit.top + 2 * OUTLINE_OFFSET,
+                // Its corners follow the round tops of the bars inside it.
+                borderRadius: Math.min((hit.right - hit.left) / 2, barRadius ?? 0) + OUTLINE_OFFSET,
               }}
             />
             <ColumnCard x={hit.x} top={hit.top}>

@@ -5,12 +5,20 @@ import {
   FILTER_ICON_PATH,
   MAX_BAR_WIDTH,
   MAX_VISIBLE_COLUMNS,
+  MIN_BAR_WIDTH,
   SCROLL_BAR_SPACE,
   firstInView,
   scrolls,
   seriesLayout,
 } from './chartModel';
-import type { ChartImageOptions, ChartImageRequest, ChartPalette, ChartProps } from './chartModel';
+import type {
+  ChartImageOptions,
+  ChartImageRequest,
+  ChartKind,
+  ChartPalette,
+  ChartProps,
+  ChartSeries,
+} from './chartModel';
 
 export type EChartsOptionInput = Pick<
   ChartProps,
@@ -29,6 +37,36 @@ export type EChartsOptionInput = Pick<
 /** Arrows apart, for all the columns, and towards each other, for a window of them. */
 const SHOW_ALL_ICON_PATH = 'M2 12l5-5v3.5h10V7l5 5-5 5v-3.5H7V17z';
 const SCROLL_ICON_PATH = 'M2 9.5h6V7l4 5-4 5v-2.5H2zm20 0h-6V7l-4 5 4 5v-2.5h6z';
+
+/**
+ * Where each bar of a stack ends, by the series' place in the list: its own value plus the
+ * values of the visible bars under it, positive and negative values apart. A stack is drawn as
+ * bars that all start at the axis, one behind the other, so a round top sits in the colour of
+ * the bar above it. Null where a bar's own value is 0: a bar of no height leaves no edge of its
+ * colour around the bar in front of it.
+ */
+function stackTops(
+  kind: ChartKind,
+  series: readonly ChartSeries[],
+): Map<number, (number | null)[]> {
+  const positive: number[] = [];
+  const negative: number[] = [];
+  const tops = new Map<number, (number | null)[]>();
+  series.forEach((item, index) => {
+    const layout = seriesLayout(kind, item, index);
+    if (item.hidden || layout.type !== 'bar' || !layout.stacked) return;
+    tops.set(
+      index,
+      item.values.map((value, column) => {
+        const sums = value < 0 ? negative : positive;
+        const top = (sums[column] ?? 0) + value;
+        sums[column] = top;
+        return value === 0 ? null : top;
+      }),
+    );
+  });
+  return tops;
+}
 
 /** ECharts settings for a chart; a pure function, so it is tested without a canvas. */
 export function buildEChartsOption(
@@ -77,6 +115,10 @@ export function buildEChartsOption(
       : {}),
   };
   const hasTools = Object.keys(tools).length > 0;
+  const tops = stackTops(kind, series);
+  // The bar at the bottom of a stack is in front, and the lines are in front of every bar.
+  const stackZ = (index: number) => 2 + [...tops.keys()].reverse().indexOf(index);
+  const lineZ = 3 + tops.size;
   return {
     animationDuration: 300,
     textStyle: { fontFamily: palette.fontFamily, color: palette.text },
@@ -139,36 +181,41 @@ export function buildEChartsOption(
     yAxis: {
       type: 'value',
       axisLabel: { ...text, formatter: (value: number) => formatValue(value) },
-      // The bars and the lines stand on a clear background, with no grid behind them.
-      splitLine: { show: false },
+      // A line across the plot at every value on the axis.
+      splitLine: { show: true, lineStyle: { color: palette.gridLine } },
     },
     series: series.flatMap((item, index) => {
       const layout = seriesLayout(kind, item, index);
       // A hidden series is left out: the bars above it in a stack drop down, and the bars
       // beside it take its room.
       if (item.hidden) return [];
+      const stackTop = tops.get(index);
       return [
         {
           id: item.id,
           name: item.name,
           type: layout.type,
-          data: [...item.values],
+          data: stackTop ?? [...item.values],
           color: item.color,
-          ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
             ? {
                 barMaxWidth,
+                // All of more than sixty columns at once get thinner bars, so they stay apart.
+                ...(tooMany && showAll ? {} : { barMinWidth: MIN_BAR_WIDTH }),
                 barCategoryGap: Math.round((1 - BAR_COLUMN_SHARE) * 100) + '%',
-                barGap: Math.round(BAR_GAP * 100) + '%',
-                // Every bar of a stack is rounded on top, the one under another one too.
+                // The bars of a stack overlap; other bars stand side by side.
+                barGap: stackTop ? '-100%' : Math.round(BAR_GAP * 100) + '%',
+                // Every bar is rounded on top. In a stack the bar above fills the corners
+                // around the round top of the bar in front of it.
                 itemStyle: { borderRadius: [barRadius, barRadius, 0, 0] },
                 emphasis: { disabled: true },
+                ...(stackTop ? { z: stackZ(index) } : {}),
               }
             : {
                 showSymbol: false,
                 lineStyle: { width: 3 },
                 emphasis: { disabled: true },
-                z: 3,
+                z: lineZ,
               }),
         },
       ];

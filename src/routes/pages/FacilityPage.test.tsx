@@ -331,7 +331,7 @@ describe('FacilityPage', () => {
       'maksymalne wykorzystanie',
     ];
     expect(months).toHaveTextContent(`barLine: 13 columns, ${periodNames.join(' + ')}`);
-    expect(months).toHaveTextContent('PLN: Gru / 2026 (Gru 2026)');
+    expect(months).toHaveTextContent('PLN: Gru / 2026 (Grudzień 2026)');
     expect(months).toHaveTextContent('Okres: Gru 2025, Sty 2026, Lut 2026');
     expect(within(range).getByLabelText('Od')).toHaveValue('12.2025');
     expect(within(range).getByLabelText('Do')).toHaveValue('12.2026');

@@ -41,8 +41,10 @@ function columnAt(chart: ECharts, plot: PlotProps, x: number, y: number): Column
   const [middle = x, high = y] = pixel(index, top);
   const [, bottom = y] = pixel(index, 0);
   const column = count > 1 ? Math.abs((pixel(1, 0)[0] ?? 0) - (pixel(0, 0)[0] ?? 0)) : 0;
-  // The same gaps the option gives ECharts, so the outline hugs the bars.
-  const half = columnBarsWidth(column, barsInColumn(plot.kind, plot.series), plot.barMaxWidth) / 2;
+  // The same widths the option gives ECharts, so the outline hugs the bars.
+  const minBarWidth = scrolls(count) && plot.view.showAll ? 0 : undefined;
+  const bars = barsInColumn(plot.kind, plot.series);
+  const half = columnBarsWidth(column, bars, plot.barMaxWidth, minBarWidth) / 2;
   return { index, x: middle, left: middle - half, right: middle + half, top: high, bottom };
 }
 

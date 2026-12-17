@@ -29,19 +29,19 @@ interface UsageSeries {
 const SERIES: readonly UsageSeries[] = [
   {
     id: 'granted',
-    color: '#3d8fd6',
+    color: '#559bd1',
     dayKey: 'facilities.chart.series.granted',
     periodKey: 'facilities.chart.series.averageGranted',
   },
   {
     id: 'used',
-    color: '#2d2e87',
+    color: '#525199',
     dayKey: 'facilities.chart.series.used',
     periodKey: 'facilities.chart.series.averageUsed',
   },
   {
     id: 'available',
-    color: '#c9cae6',
+    color: '#cbcae0',
     dayKey: 'facilities.chart.series.available',
     periodKey: 'facilities.chart.series.averageAvailable',
   },
@@ -53,7 +53,7 @@ const SERIES: readonly UsageSeries[] = [
   },
   {
     id: 'maxUtilization',
-    color: '#c3d21c',
+    color: '#d0d93c',
     periodKey: 'facilities.chart.series.maxUtilization',
     line: true,
   },
@@ -74,24 +74,26 @@ const DAY_BAR_MAX_WIDTH = 14;
 /** The first day is labelled only this many days or more before the next month starts. */
 const MIN_DAYS_BEFORE_MONTH = 7;
 
-/** The first three letters of the month's name, "Sty" or "Jan", not the locale's short form. */
-function monthAbbreviation(date: Date, language: string): string {
-  const month = new Intl.DateTimeFormat(language, { month: 'long' }).format(date).slice(0, 3);
+/** The month's name, capitalized: "Październik" or "October". */
+function monthName(date: Date, language: string): string {
+  const month = new Intl.DateTimeFormat(language, { month: 'long' }).format(date);
   return month.charAt(0).toLocaleUpperCase(language) + month.slice(1);
 }
 
 /** A period under its column: "1 Sty" over "2024", "Sty" over "2024", or "2024". */
 function columnLabel(date: Date, period: FacilityUsagePeriod, language: string): string {
   if (period === 'year') return String(date.getFullYear());
-  const month = monthAbbreviation(date, language);
+  // The first three letters of the month's name, "Sty" or "Jan", not the locale's short form.
+  const month = monthName(date, language).slice(0, 3);
   const name = period === 'month' ? month : `${date.getDate()} ${month}`;
   return `${name}\n${date.getFullYear()}`;
 }
 
-/** A period above its values: "04.03.2024", "Mar 2024" or "2024". */
+/** A period above its values: "04.03.2024", "Marzec 2024" or "2024". */
 function columnTitle(date: Date, period: FacilityUsagePeriod, language: string): string {
   if (period === 'day') return formatDmyDate(date, language);
-  return columnLabel(date, period, language).replace('\n', ' ');
+  if (period === 'month') return `${monthName(date, language)} ${date.getFullYear()}`;
+  return String(date.getFullYear());
 }
 
 /**

@@ -21,6 +21,10 @@ function seededRandom(seed: string): () => number {
 /** Each year the limit is raised to the facility's granted amount from this day of the year on. */
 const RAISE_DAY_OF_YEAR = 300;
 
+/** Each year use goes above the limit for a few days from this day of the year, in September. */
+const OVER_LIMIT_DAY_OF_YEAR = 250;
+const OVER_LIMIT_DAYS = 4;
+
 /** The first day of the period a day falls in, `YYYY-MM-DD`. */
 const PERIOD_START: Record<FacilityUsagePeriod, string> = {
   day: 'yyyy-MM-dd',
@@ -40,7 +44,8 @@ interface UsageDay {
 /**
  * Simulated use of a facility's limit on one day. Every day depends on its date only, so a day
  * has the same amounts in any range. The limit is 5/6 of the facility's granted amount until
- * late October and the full amount after; use sometimes goes above it.
+ * late October and the full amount after. Use stays close to three quarters of the limit, and
+ * goes above it for a few days in September.
  */
 function usageDay(facility: FacilityRow, date: Date, period: FacilityUsagePeriod): UsageDay {
   const grantedNow = facility.amounts.original.grantedMinor / 100;
@@ -49,7 +54,13 @@ function usageDay(facility: FacilityRow, date: Date, period: FacilityUsagePeriod
   const granted =
     getDayOfYear(date) < RAISE_DAY_OF_YEAR ? Math.round((grantedNow * 5) / 6) : grantedNow;
   const random = seededRandom(facility.id + ':' + day)();
-  const demand = granted * (0.6 + 0.3 * Math.sin(dayNumber / 4) + 0.25 * random);
+  const overLimit =
+    getDayOfYear(date) >= OVER_LIMIT_DAY_OF_YEAR &&
+    getDayOfYear(date) < OVER_LIMIT_DAY_OF_YEAR + OVER_LIMIT_DAYS;
+  const share = overLimit
+    ? 1.03 + 0.04 * random
+    : 0.72 + 0.04 * Math.sin(dayNumber / 9) + 0.04 * random;
+  const demand = granted * share;
   const used = Math.round(Math.min(demand, granted));
   return {
     start: format(date, PERIOD_START[period]),

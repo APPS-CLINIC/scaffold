@@ -87,7 +87,8 @@ describe('EChartsChart', () => {
       expect.objectContaining({
         series: [
           expect.objectContaining({ id: 'used', type: 'bar', data: [1, 2, 3] }),
-          expect.objectContaining({ id: 'available', type: 'bar', data: [4, 5, 6] }),
+          // The bar above in a stack reaches down to the axis, behind the one under it.
+          expect.objectContaining({ id: 'available', type: 'bar', data: [5, 7, 9] }),
         ],
       }),
       { notMerge: true },
@@ -150,9 +151,16 @@ describe('ChartFrame', () => {
       .map((value) => value.closest('div')?.textContent);
     expect(rows).toEqual(['Used2.00 PLN', 'Available5.00 PLN']);
     expect(within(card).getByText('2.00')).toHaveClass('font-bold');
-    // The outline hugs the one stack, 60% of the column wide, from its top down to zero.
+    // The outline goes round the one stack, 60% of the column wide, from its top down to zero:
+    // 2 px away from the bars, with a 2 px line, its corners 4 px further out than theirs.
     const outline = card.parentElement!.parentElement!.querySelector('.border-2');
-    expect(outline).toHaveStyle({ left: '117px', width: '66px', top: '127px', height: '76px' });
+    expect(outline).toHaveStyle({
+      left: '116px',
+      width: '68px',
+      top: '126px',
+      height: '78px',
+      borderRadius: '4px',
+    });
 
     // One card at a time: another column takes its place.
     clickAt(260, 10);
@@ -247,14 +255,29 @@ describe('ChartFrame', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('leaves a zero amount out of the details of a column', () => {
+  it('lists a zero amount in the details of a column too', () => {
     const withZero = [{ ...series[0]!, values: [1, 0, 3] }, series[1]!];
     render(<EChartsChart {...props({ ...details, series: withZero })} />);
 
     clickAt(160, 190);
     const card = screen.getByRole('dialog', { name: '02.12.2026' });
-    expect(within(card).queryByText('Used')).not.toBeInTheDocument();
-    expect(within(card).getByText('Available')).toBeInTheDocument();
+    expect(
+      within(card)
+        .getAllByRole('definition')
+        .map((value) => value.closest('div')?.textContent),
+    ).toEqual(['Used0\u00a0PLN', 'Available5\u00a0PLN']);
+  });
+
+  it('rounds the outline of a clicked column as its bars are rounded', () => {
+    const { rerender } = render(<EChartsChart {...props({ ...details, barRadius: 4 })} />);
+    clickAt(160, 190);
+    const outline = () => document.querySelector('.border-2');
+    expect(outline()).toHaveStyle({ left: '116px', width: '68px', borderRadius: '8px' });
+
+    // A slim bar is rounded no more than half its width: a round cap in a round outline.
+    rerender(<EChartsChart {...props({ ...details, barRadius: 999, barMaxWidth: 14 })} />);
+    clickAt(160, 190);
+    expect(outline()).toHaveStyle({ left: '139px', width: '22px', borderRadius: '11px' });
   });
 });
 
