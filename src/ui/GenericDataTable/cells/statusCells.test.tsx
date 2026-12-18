@@ -89,6 +89,10 @@ describe('UnderlinedTextCell', () => {
     const link = screen.getByRole('link', { name: 'Linked value' });
     expect(link).toHaveAttribute('href', '/customers/23997');
     expect(link).toHaveAttribute('target', '_blank');
+    // The text sits right in the underlined link, with no box around it, so a value that
+    // wraps is underlined on every line.
+    expect(link).toHaveClass('underline');
+    expect(link.children).toHaveLength(0);
 
     rerender(<UnderlinedTextCell {...cellProps('name', null)} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

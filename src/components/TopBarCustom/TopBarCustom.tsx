@@ -1,4 +1,4 @@
-import type { SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 import { PrimeIcon, TabMenu, TopBar } from '@/ui';
 import { Hide, Logout, Settings } from 'ing-react-icons';
 import { useNavigate } from 'react-router-dom';
@@ -20,6 +20,10 @@ import { Logo } from '@/components/Logo';
  * therefore reconstruct the same state without policy branches in JSX.
  *
  * Without `navigation` the bar keeps the logo and the items on the right, with no tabs.
+ *
+ * An open menu of the bar (the language, "Mój profil") closes on a click off the bar and on
+ * Escape. The library gives no way to close one, and each menu item keeps whether it is open:
+ * the menu items get a new key, so they mount closed.
  */
 export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) => {
   const { t, i18n } = useTranslation();
@@ -29,78 +33,118 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
   const language: LanguageOption =
     LANGUAGES.find(({ code }: LanguageOption) => code === i18n.resolvedLanguage) ?? LANGUAGES[0];
 
+  const bar = useRef<HTMLDivElement>(null);
+  // Whether a menu may be open: set by any click on the bar, so a click elsewhere does not
+  // mount the menus anew for nothing.
+  const menuMayBeOpen = useRef(false);
+  const [menuRound, setMenuRound] = useState(0);
+  const closeMenus = useCallback(() => {
+    if (!menuMayBeOpen.current) return;
+    menuMayBeOpen.current = false;
+    setMenuRound((round) => round + 1);
+  }, []);
+  useEffect(() => {
+    // Listened to on the document after React has handled the click, so a picked option has
+    // already done its work; a menu drawn outside the bar counts as off the bar.
+    const onClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && bar.current?.contains(event.target)) {
+        menuMayBeOpen.current = true;
+      } else {
+        closeMenus();
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenus();
+    };
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [closeMenus]);
+
   return (
-    <TopBar
-      className="px-6 py-2"
-      logo={<Logo />}
-      onLogoClick={() => navigate('/')}
-      items={[
-        // TODO: swap in the proper ing-react-icons glyphs (only the names
-        // confirmed to exist are used here: Hide/Settings/Logout).
-        <TopBar.Item
-          key="recently-viewed"
-          menu={false}
-          icon={<Hide className="text-fg-primary" />}
-          label={t('topbar.recentlyViewed')}
-          onClick={() => {}}
-        />,
-        <TopBar.Item
-          key="quick-search"
-          menu={false}
-          icon={<Settings className="text-fg-primary" />}
-          label={t('topbar.quickSearch')}
-          onClick={() => {}}
-        />,
-        // The design names the language in itself, with no icon.
-        <TopBar.Item
-          key="language"
-          menu
-          menuProps={{
-            icon: null,
-            label: language.name,
-            items: LANGUAGES.map(({ code, name }: LanguageOption) => ({
-              label: name,
-              // The library needs an icon on every item and replaces its class, so a hidden
-              // tick would still show: the other languages get an empty box of the tick's width.
-              icon:
-                code === language.code ? (
-                  <PrimeIcon name="check" />
-                ) : (
-                  <span aria-hidden="true" className="inline-block w-5" />
-                ),
-              command: () => {
-                void chooseLanguage(code);
-              },
-            })),
-          }}
-        />,
-        <TopBar.Item
-          key="my-profile"
-          menu
-          menuProps={{
-            icon: <Settings />,
-            label: t('topbar.myProfile'),
-            items: [
-              { icon: <Settings />, label: t('topbar.settings') },
-              { icon: <Logout />, label: t('topbar.logout') },
-            ],
-          }}
-        />,
-      ]}
-    >
-      {navigation ? (
-        <TabMenu
-          activeIndex={topNavigation.activeIndex}
-          items={topNavigation.items.map((tab) => ({ label: t(tab.labelKey) }))}
-          // The prop is typed as Dispatch<SetStateAction<number>>, so it must
-          // also accept an updater function; resolve it against the current index.
-          onChangeActiveIndex={(value: SetStateAction<number>) => {
-            const index = typeof value === 'function' ? value(topNavigation.activeIndex) : value;
-            const item = topNavigation.items[index];
-            if (item) navigate(item.path);
-          }}
-        />
-      ) : null}
-    </TopBar>
+    // `contents` adds no box: the element only marks what belongs to the bar.
+    <div ref={bar} className="contents">
+      <TopBar
+        // Room between the row of items and the tabs for the ring around a clicked item,
+        // which reaches past the bottom of that row.
+        className="gap-1 px-6 py-2"
+        logo={<Logo />}
+        onLogoClick={() => {
+          closeMenus();
+          navigate('/');
+        }}
+        items={[
+          // TODO: swap in the proper ing-react-icons glyphs (only the names
+          // confirmed to exist are used here: Hide/Settings/Logout).
+          <TopBar.Item
+            key="recently-viewed"
+            menu={false}
+            icon={<Hide className="text-fg-primary" />}
+            label={t('topbar.recentlyViewed')}
+            onClick={closeMenus}
+          />,
+          <TopBar.Item
+            key="quick-search"
+            menu={false}
+            icon={<Settings className="text-fg-primary" />}
+            label={t('topbar.quickSearch')}
+            onClick={closeMenus}
+          />,
+          // The design names the language in itself, with no icon.
+          <TopBar.Item
+            key={`language-${menuRound}`}
+            menu
+            menuProps={{
+              icon: null,
+              label: language.name,
+              items: LANGUAGES.map(({ code, name }: LanguageOption) => ({
+                label: name,
+                // The library needs an icon on every item and replaces its class, so a hidden
+                // tick would still show: the other languages get an empty box of the tick's width.
+                icon:
+                  code === language.code ? (
+                    <PrimeIcon name="check" />
+                  ) : (
+                    <span aria-hidden="true" className="inline-block w-5" />
+                  ),
+                command: () => {
+                  void chooseLanguage(code);
+                },
+              })),
+            }}
+          />,
+          <TopBar.Item
+            key={`my-profile-${menuRound}`}
+            menu
+            menuProps={{
+              icon: <Settings />,
+              label: t('topbar.myProfile'),
+              items: [
+                { icon: <Settings />, label: t('topbar.settings') },
+                { icon: <Logout />, label: t('topbar.logout') },
+              ],
+            }}
+          />,
+        ]}
+      >
+        {navigation ? (
+          <TabMenu
+            activeIndex={topNavigation.activeIndex}
+            items={topNavigation.items.map((tab) => ({ label: t(tab.labelKey) }))}
+            // The prop is typed as Dispatch<SetStateAction<number>>, so it must
+            // also accept an updater function; resolve it against the current index.
+            onChangeActiveIndex={(value: SetStateAction<number>) => {
+              closeMenus();
+              const index = typeof value === 'function' ? value(topNavigation.activeIndex) : value;
+              const item = topNavigation.items[index];
+              if (item) navigate(item.path);
+            }}
+          />
+        ) : null}
+      </TopBar>
+    </div>
   );
 };

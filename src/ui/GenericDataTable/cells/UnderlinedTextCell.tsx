@@ -43,22 +43,33 @@ export function UnderlinedTextCell<
     );
   }
 
+  if (href !== undefined) {
+    // A plain link, not InlineLink: the library puts the label in an inline-block box, so
+    // a name that wraps got its underline under one line only. As plain text in the link,
+    // every line is underlined. Same look as before: colour pinned, no hover effect.
+    return (
+      <a
+        href={typeof href === 'function' ? href(row) : href}
+        target={openInNewTab ? '_blank' : undefined}
+        rel={openInNewTab ? 'noopener noreferrer' : undefined}
+        className="break-words text-xs font-medium text-[#506579] underline decoration-1 underline-offset-2 outline-none"
+      >
+        {renderCellValue(value, notAvailable)}
+      </a>
+    );
+  }
+
   return (
     <InlineLink
       size="small"
-      // The real IWA InlineLink truncates overflowing labels to one line with
-      // an ellipsis and its overflow-tooltip layer forces a default cursor.
-      // Table cells must wrap fully and stay clickable-looking, so force the
-      // overrides onto the link and every node inside it.
-      // Name links render as plain text: no underline, no focus outline and no
-      // hover effect in any state — color pinned, inner layers ignore the
-      // pointer so the library cannot attach hover tooltips/styles (clicks
-      // still reach the anchor).
+      // InlineLink truncates overflowing labels to one line with an ellipsis
+      // and its overflow-tooltip layer forces a default cursor. Table cells
+      // must wrap fully, so force the overrides onto it and every node inside.
+      // The text renders plain: no underline, no outline and no hover effect,
+      // color pinned, inner layers ignore the pointer.
       className="!cursor-pointer !whitespace-normal !text-[#506579] !no-underline !outline-none break-words font-medium ![text-overflow:clip] hover:!text-[#506579] hover:!no-underline focus:!outline-none focus-visible:!outline-none [&_*]:pointer-events-none [&_*]:!cursor-pointer [&_*]:!whitespace-normal [&_*]:!break-words [&_*]:!no-underline [&_*]:!overflow-visible [&_*]:![text-overflow:clip]"
       innerWrapperClassName="whitespace-normal break-words"
       label={String(value)}
-      url={typeof href === 'function' ? href(row) : href}
-      openInNewTab={openInNewTab}
     />
   );
 }
