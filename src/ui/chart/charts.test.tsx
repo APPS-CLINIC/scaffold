@@ -1,9 +1,10 @@
+import { createRef } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as EChartsCore from 'echarts/core';
 import i18n from '@/i18n';
-import type { ChartProps, ChartSeries } from './chartModel';
+import type { ChartHandle, ChartProps, ChartSeries } from './chartModel';
 
 // Three columns 100 pixels wide from x = 0, and 10 pixels for every unit of value up from y = 200.
 const echarts = vi.hoisted(() => {
@@ -86,7 +87,8 @@ describe('EChartsChart', () => {
       expect.objectContaining({
         series: [
           expect.objectContaining({ id: 'used', type: 'bar', data: [1, 2, 3] }),
-          expect.objectContaining({ id: 'available', type: 'bar', data: [4, 5, 6] }),
+          // The bar above in a stack reaches down to the axis, behind the one under it.
+          expect.objectContaining({ id: 'available', type: 'bar', data: [5, 7, 9] }),
         ],
       }),
       { notMerge: true },
@@ -149,9 +151,16 @@ describe('ChartFrame', () => {
       .map((value) => value.closest('div')?.textContent);
     expect(rows).toEqual(['Used2.00 PLN', 'Available5.00 PLN']);
     expect(within(card).getByText('2.00')).toHaveClass('font-bold');
-    // The outline hugs the one stack, 32 pixels wide, from its top down to zero.
+    // The outline goes round the one stack, 60% of the column wide, from its top down to zero:
+    // 2 px away from the bars, with a 2 px line, its corners 4 px further out than theirs.
     const outline = card.parentElement!.parentElement!.querySelector('.border-2');
-    expect(outline).toHaveStyle({ left: '131px', width: '38px', top: '128px', height: '74px' });
+    expect(outline).toHaveStyle({
+      left: '116px',
+      width: '68px',
+      top: '126px',
+      height: '78px',
+      borderRadius: '4px',
+    });
 
     // One card at a time: another column takes its place.
     clickAt(260, 10);
@@ -246,14 +255,29 @@ describe('ChartFrame', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('leaves a zero amount out of the details of a column', () => {
+  it('lists a zero amount in the details of a column too', () => {
     const withZero = [{ ...series[0]!, values: [1, 0, 3] }, series[1]!];
     render(<EChartsChart {...props({ ...details, series: withZero })} />);
 
     clickAt(160, 190);
     const card = screen.getByRole('dialog', { name: '02.12.2026' });
-    expect(within(card).queryByText('Used')).not.toBeInTheDocument();
-    expect(within(card).getByText('Available')).toBeInTheDocument();
+    expect(
+      within(card)
+        .getAllByRole('definition')
+        .map((value) => value.closest('div')?.textContent),
+    ).toEqual(['Used0\u00a0PLN', 'Available5\u00a0PLN']);
+  });
+
+  it('rounds the outline of a clicked column as its bars are rounded', () => {
+    const { rerender } = render(<EChartsChart {...props({ ...details, barRadius: 4 })} />);
+    clickAt(160, 190);
+    const outline = () => document.querySelector('.border-2');
+    expect(outline()).toHaveStyle({ left: '116px', width: '68px', borderRadius: '8px' });
+
+    // A slim bar is rounded no more than half its width: a round cap in a round outline.
+    rerender(<EChartsChart {...props({ ...details, barRadius: 999, barMaxWidth: 14 })} />);
+    clickAt(160, 190);
+    expect(outline()).toHaveStyle({ left: '139px', width: '22px', borderRadius: '11px' });
   });
 });
 
@@ -289,7 +313,24 @@ describe('Chart image', () => {
 
   it('offers no image without a file name', () => {
     render(<EChartsChart {...props()} />);
-    expect(screen.queryByRole('button', { name: 'Download (png, svg)' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Download (.png)' })).not.toBeInTheDocument();
+  });
+
+  it('leaves the link to the page, which opens the dialog through the handle', () => {
+    const handle = createRef<ChartHandle>();
+    // Without a file name there is nothing to save, so the handle opens nothing.
+    const { rerender } = render(<EChartsChart {...props({ imageLink: false, ref: handle })} />);
+    act(() => handle.current?.openImageDialog());
+    expect(screen.queryByRole('dialog', { name: 'Download the chart' })).toBeNull();
+
+    rerender(
+      <EChartsChart
+        {...props({ exportFileName: 'facility-F-1', imageLink: false, ref: handle })}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Download (.png)' })).not.toBeInTheDocument();
+    act(() => handle.current?.openImageDialog());
+    expect(dialog()).toBeInTheDocument();
   });
 
   it('saves the ticked series as the dialog asks and keeps the choice for the next image', async () => {
@@ -298,7 +339,7 @@ describe('Chart image', () => {
     render(<EChartsChart {...props({ unit: 'PLN', exportFileName: 'facility-F-1' })} />);
     await user.click(screen.getByRole('checkbox', { name: 'Used' }));
 
-    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (.png)' }));
     // Three columns fit, so there is no range to pick.
     expect(within(dialog()).queryByRole('group', { name: 'Range' })).not.toBeInTheDocument();
     expect(within(dialog()).getByRole('radio', { name: 'PNG' })).toBeChecked();
@@ -328,7 +369,7 @@ describe('Chart image', () => {
     expect(files).toEqual([{ name: 'facility-F-1.png', url: 'data:image/png;base64,AAAA' }]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (.png)' }));
     await user.click(within(dialog()).getByRole('radio', { name: 'SVG' }));
     // An SVG has no pixels to choose.
     expect(within(dialog()).getByRole('radio', { name: '3×' })).toBeDisabled();
@@ -349,7 +390,7 @@ describe('Chart image', () => {
       url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg>chart</svg>'),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (.png)' }));
     expect(within(dialog()).getByRole('radio', { name: 'SVG' })).toBeChecked();
     expect(within(dialog()).getByRole('radio', { name: 'Transparent' })).toBeChecked();
     await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
@@ -366,12 +407,12 @@ describe('Chart image', () => {
     );
     scrollTo(20);
 
-    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (.png)' }));
     expect(within(dialog()).getByRole('radio', { name: 'Visible part' })).toBeChecked();
     await user.click(within(dialog()).getByRole('button', { name: 'Download' }));
     expect(lastImageOption().xAxis.data).toEqual(days.slice(20, 80));
 
-    await user.click(screen.getByRole('button', { name: 'Download (png, svg)' }));
+    await user.click(screen.getByRole('button', { name: 'Download (.png)' }));
     await user.click(within(dialog()).getByRole('radio', { name: 'Whole chart' }));
     echarts.getDataURL.mockImplementationOnce(() => {
       throw new Error('No canvas');

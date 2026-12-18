@@ -1,2 +1,8 @@
 export { Chart } from './Chart';
-export type { ChartFilterAction, ChartKind, ChartProps, ChartSeries } from './chartModel';
+export type {
+  ChartFilterAction,
+  ChartHandle,
+  ChartKind,
+  ChartProps,
+  ChartSeries,
+} from './chartModel';

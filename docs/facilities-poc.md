@@ -7,9 +7,12 @@ backend" below). A facility number opens the facility on its own page at
 **/customers/{customerId}/facilities/{id}/{tab}**, without the customer's
 navigation, with a "Wróć do: Klient" link back to the customer's facilities. Its
 "Pełna struktura" tab shows the customer's facilities again, without group chips
-and summary, with a customer name column. Its "Wykres" tab draws the last 31 days
-by default, any days within the last 365 on request, with the average and the
-highest utilization above the chart.
+and summary, with a customer name column. Its "Wykres" tab draws the facility's limit by
+day, month or year: by default the last 31 days, the last 13 months or the last
+3 years up to yesterday, and on "Pokaż dane" any range within the last 365 days,
+61 months or 6 years, with the average and the highest utilization above the
+chart. It saves the chart as an image and its data as an xlsx file
+([contract](facilities-backend-contract.pl.md)).
 
 The DTOs below are the frontend proposal for backend discussion. They are not
 an agreed backend contract. The same DTO format is used by the simulation and

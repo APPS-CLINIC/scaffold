@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { columnTop, columnsInImage, seriesLayout } from './chartModel';
+import { columnBarsWidth, columnTop, columnsInImage, seriesLayout } from './chartModel';
 import type { ChartKind, ChartPalette, ChartSeries } from './chartModel';
 import { buildEChartsImageOption, buildEChartsOption } from './echartsOption';
 
@@ -22,7 +22,10 @@ interface EChartsSeries {
   id: string;
   type: string;
   color: string;
+  data: (number | null)[];
   stack?: string;
+  barGap?: string;
+  z?: number;
   showSymbol?: boolean;
 }
 
@@ -40,8 +43,9 @@ function hide(...ids: string[]): ChartSeries[] {
 }
 
 describe('seriesLayout', () => {
-  it('draws bars side by side, stacked, as lines, or stacked under the first series as a line', () => {
-    const layouts = (kind: ChartKind) => [0, 1, 2].map((index) => seriesLayout(kind, index));
+  it('draws bars side by side, stacked, as lines, or stacked under lines', () => {
+    const layouts = (kind: ChartKind) =>
+      [0, 1, 2].map((index) => seriesLayout(kind, undefined, index));
     expect(layouts('bar')).toEqual(Array(3).fill({ type: 'bar', stacked: false }));
     expect(layouts('stackedBar')).toEqual(Array(3).fill({ type: 'bar', stacked: true }));
     expect(layouts('line')).toEqual(Array(3).fill({ type: 'line', stacked: false }));
@@ -50,15 +54,21 @@ describe('seriesLayout', () => {
       { type: 'bar', stacked: true },
       { type: 'bar', stacked: true },
     ]);
+    // A series marked as a line joins the first one above the stack.
+    expect(seriesLayout('barLine', { line: true }, 3)).toEqual({ type: 'line', stacked: false });
+    expect(seriesLayout('stackedBar', { line: true }, 3)).toEqual({ type: 'bar', stacked: true });
   });
 });
 
 describe('columnTop', () => {
-  it('is the top of the stack or the highest point that is drawn', () => {
+  it('is the top of the bars, or the highest point where no bar is drawn', () => {
     expect(columnTop('stackedBar', series, 0)).toBe(1 + 4 + 7);
-    expect(columnTop('barLine', series, 0)).toBe(7);
+    // The line above the stack stays outside the outline.
+    expect(columnTop('barLine', series, 0)).toBe(1 + 4);
     expect(columnTop('barLine', series, 2)).toBe(3 + 6);
     expect(columnTop('bar', series, 1)).toBe(7);
+    expect(columnTop('line', series, 1)).toBe(7);
+    expect(columnTop('barLine', hide('used', 'available'), 0)).toBe(7);
   });
 
   it('leaves out what is hidden, so the bars above a hidden bar drop', () => {
@@ -70,21 +80,41 @@ describe('columnTop', () => {
 });
 
 describe('buildEChartsOption', () => {
-  it('stacks bars only in the stacked kinds', () => {
-    expect(echartsSeries('bar').map((item) => item.stack)).toEqual([
+  it('draws a stack as bars from the axis, one behind the other, the bottom one in front', () => {
+    expect(echartsSeries('bar').map((item) => [item.data, item.barGap])).toEqual([
+      [[7, 7, 7], '30%'],
+      [[1, 2, 3], '30%'],
+      [[4, 5, 6], '30%'],
+    ]);
+    // Each bar ends where its part of the stack ends, so a round top sits in the colour of the
+    // bar above it.
+    expect(echartsSeries('stackedBar').map((item) => [item.data, item.barGap, item.z])).toEqual([
+      [[7, 7, 7], '-100%', 4],
+      [[8, 9, 10], '-100%', 3],
+      [[12, 14, 16], '-100%', 2],
+    ]);
+    expect(echartsSeries('barLine').map((item) => [item.type, item.data, item.z])).toEqual([
+      ['line', [7, 7, 7], 5],
+      ['bar', [1, 2, 3], 3],
+      ['bar', [5, 7, 9], 2],
+    ]);
+    expect(echartsSeries('barLine').map((item) => item.stack)).toEqual([
       undefined,
       undefined,
       undefined,
     ]);
-    expect(echartsSeries('stackedBar').map((item) => item.stack)).toEqual([
-      'total',
-      'total',
-      'total',
+  });
+
+  it('leaves a bar of no height out of its stack and stacks negative values apart', () => {
+    const drawn = echartsSeries('stackedBar', [
+      { id: 'used', name: 'Used', values: [3, 0, -2], color: '#111111' },
+      { id: 'available', name: 'Available', values: [0, 4, 5], color: '#222222' },
+      { id: 'exceeded', name: 'Exceeded', values: [2, 0, -1], color: '#ff0000' },
     ]);
-    expect(echartsSeries('barLine').map((item) => [item.type, item.stack])).toEqual([
-      ['line', undefined],
-      ['bar', 'total'],
-      ['bar', 'total'],
+    expect(drawn.map((item) => item.data)).toEqual([
+      [3, null, -2],
+      [null, 4, 5],
+      [5, null, -3],
     ]);
   });
 
@@ -103,8 +133,12 @@ describe('buildEChartsOption', () => {
 
   it('leaves out hidden series, so the bars above a hidden bar drop', () => {
     const drawn = echartsSeries('barLine', hide('used', 'granted'));
-    expect(drawn.map((item) => [item.id, item.color, item.stack])).toEqual([
-      ['available', '#222222', 'total'],
+    expect(drawn.map((item) => [item.id, item.color, item.data])).toEqual([
+      ['available', '#222222', [4, 5, 6]],
+    ]);
+    expect(echartsSeries('stackedBar', hide('used')).map((item) => item.data)).toEqual([
+      [7, 7, 7],
+      [11, 12, 13],
     ]);
     expect(echartsSeries('bar', hide('used')).map((item) => item.id)).toEqual([
       'granted',
@@ -112,19 +146,70 @@ describe('buildEChartsOption', () => {
     ]);
   });
 
-  it('hides line points once the columns get dense', () => {
-    const dense = Array.from({ length: 32 }, (_, index) => String(index));
+  it('draws lines without points and bars with round tops, on a line at every axis value', () => {
+    expect(echartsSeries('line').map((item) => item.showSymbol)).toEqual([false, false, false]);
     const option = buildEChartsOption(
-      { kind: 'line', categories: dense, series, formatValue },
+      { kind: 'stackedBar', categories, series, formatValue, barRadius: 6 },
       palette,
       vi.fn(),
     );
-    expect((option.series as EChartsSeries[]).map((item) => item.showSymbol)).toEqual([
-      false,
-      false,
-      false,
+    expect(
+      (option.series as { itemStyle: { borderRadius: number[] } }[]).map(
+        (item) => item.itemStyle.borderRadius,
+      ),
+    ).toEqual([
+      [6, 6, 0, 0],
+      [6, 6, 0, 0],
+      [6, 6, 0, 0],
     ]);
-    expect(echartsSeries('line').every((item) => item.showSymbol)).toBe(true);
+    expect(option.yAxis).toMatchObject({
+      splitLine: { show: true, lineStyle: { color: palette.gridLine } },
+    });
+  });
+
+  it('keeps bars from 8 px to as wide as the chart asks, and the clicked column outline with them', () => {
+    const widths = (input: Partial<Parameters<typeof buildEChartsOption>[0]> = {}) =>
+      (
+        buildEChartsOption(
+          { kind: 'stackedBar', categories, series, formatValue, ...input },
+          palette,
+          vi.fn(),
+        ).series as { barMaxWidth: number; barMinWidth?: number }[]
+      ).map((item) => [item.barMinWidth, item.barMaxWidth]);
+    expect(widths()).toEqual(Array(3).fill([8, 80]));
+    expect(widths({ barMaxWidth: 14 })).toEqual(Array(3).fill([8, 14]));
+    // All of more than sixty columns at once: thinner bars, so they stay apart.
+    const days = Array.from({ length: 61 }, (_, index) => String(index));
+    const many = series.map((item) => ({ ...item, values: days.map(() => 1) }));
+    expect(widths({ categories: days, series: many, showAll: true })).toEqual(
+      Array(3).fill([undefined, 80]),
+    );
+    expect(widths({ categories: days, series: many })).toEqual(Array(3).fill([8, 80]));
+    // 60% of the column, from 8 px up to the widest bar.
+    expect(columnBarsWidth(40, 1)).toBe(24);
+    expect(columnBarsWidth(40, 1, 14)).toBe(14);
+    expect(columnBarsWidth(20, 1, 14)).toBe(12);
+    expect(columnBarsWidth(10, 1, 14)).toBe(8);
+    expect(columnBarsWidth(10, 1, 14, 0)).toBe(6);
+  });
+
+  it('labels only the columns asked for, or leaves the choice to the axis', () => {
+    const labelInterval = (option: ReturnType<typeof buildEChartsOption>) =>
+      (option.xAxis as { axisLabel: { interval?: (index: number) => boolean } }).axisLabel.interval;
+    const showColumnLabel = (index: number) => index !== 1;
+    const interval = labelInterval(
+      buildEChartsOption(
+        { kind: 'bar', categories, showColumnLabel, series, formatValue },
+        palette,
+        vi.fn(),
+      ),
+    );
+    expect([0, 1, 2].map((index) => interval?.(index))).toEqual([true, false, true]);
+    expect(
+      labelInterval(
+        buildEChartsOption({ kind: 'bar', categories, series, formatValue }, palette, vi.fn()),
+      ),
+    ).toBeUndefined();
   });
 
   it('shows the filter tool only with a label and calls back on its click', () => {
@@ -210,17 +295,28 @@ describe('columnsInImage', () => {
   const long = series.map((item) => ({ ...item, values: days.map(Number) }));
 
   it('holds the window in view while the plot scrolls, or every column', () => {
-    const view = columnsInImage(days, long, { first: 20, showAll: false }, 'view');
+    const chart = { categories: days, series: long };
+    const view = columnsInImage(chart, { first: 20, showAll: false }, 'view');
     expect(view.categories).toEqual(days.slice(20, 80));
     expect(view.series.map((item) => item.values.length)).toEqual([60, 60, 60]);
     expect(view.series[0]?.values[0]).toBe(20);
 
-    expect(columnsInImage(days, long, { first: 20, showAll: false }, 'all').categories).toBe(days);
-    expect(columnsInImage(days, long, { first: 20, showAll: true }, 'view').categories).toBe(days);
-    expect(columnsInImage(categories, series, { first: 0, showAll: false }, 'view')).toEqual({
+    expect(columnsInImage(chart, { first: 20, showAll: false }, 'all').categories).toBe(days);
+    expect(columnsInImage(chart, { first: 20, showAll: true }, 'view').categories).toBe(days);
+    expect(columnsInImage({ categories, series }, { first: 0, showAll: false }, 'view')).toEqual({
       categories,
       series,
     });
+  });
+
+  it('labels the same columns in the window as on the page', () => {
+    const showColumnLabel = (index: number) => index % 10 === 0;
+    const view = columnsInImage(
+      { categories: days, series: long, showColumnLabel },
+      { first: 25, showAll: false },
+      'view',
+    );
+    expect([0, 5, 15].map((index) => view.showColumnLabel?.(index))).toEqual([false, true, true]);
   });
 });
 
@@ -244,6 +340,31 @@ describe('buildEChartsImageOption', () => {
     expect((option.series as EChartsSeries[]).map((item) => item.id)).toEqual([
       'granted',
       'available',
+    ]);
+  });
+
+  it('draws a series marked as a line as a line, also in a window of the columns', () => {
+    const days = Array.from({ length: 90 }, (_, index) => String(index));
+    const marked = [
+      ...series,
+      { id: 'max', name: 'Max', values: [9, 9, 9], color: '#444444', line: true },
+    ].map((item) => ({ ...item, values: days.map(Number) }));
+    const window = columnsInImage(
+      { categories: days, series: marked },
+      { first: 10, showAll: false },
+      'view',
+    );
+    const option = buildEChartsImageOption(
+      { ...input, ...window, background: 'white', legend: true },
+      palette,
+    );
+    expect(
+      (option.series as EChartsSeries[]).map((item) => [item.id, item.type, item.barGap ?? null]),
+    ).toEqual([
+      ['granted', 'line', null],
+      ['used', 'bar', '-100%'],
+      ['available', 'bar', '-100%'],
+      ['max', 'line', null],
     ]);
   });
 

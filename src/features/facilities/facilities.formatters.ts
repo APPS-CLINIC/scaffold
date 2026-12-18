@@ -1,9 +1,4 @@
-import type {
-  FacilityAmounts,
-  FacilityCurrency,
-  FacilityGroupSummary,
-  FacilityUsage,
-} from './facilities.types';
+import type { FacilityAmounts, FacilityCurrency, FacilityGroupSummary } from './facilities.types';
 
 export function formatFacilityAmount(
   minor: number,
@@ -36,19 +31,4 @@ export function sumFacilitySummaries(
     },
     { currency, grantedMinor: 0, utilizedMinor: 0, availableMinor: 0, utilization: null },
   );
-}
-
-/** A day's utilization: everything drawn, the part above the granted limit included. */
-export function dayUtilization(usage: FacilityUsage, index: number): number {
-  return (usage.used[index] ?? 0) + (usage.exceeded[index] ?? 0);
-}
-
-/** Average and maximum daily utilization over the days shown; none without days. */
-export function usageKpis(usage: FacilityUsage): { average: number; max: number } | null {
-  if (usage.days.length === 0) return null;
-  const values = usage.days.map((_, index) => dayUtilization(usage, index));
-  return {
-    average: values.reduce((sum, value) => sum + value, 0) / values.length,
-    max: Math.max(...values),
-  };
 }

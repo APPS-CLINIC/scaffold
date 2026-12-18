@@ -62,6 +62,7 @@ export { BreadCrumb, type BreadCrumbItem, type BreadCrumbProps } from 'iwa-react
 export { Refresh } from 'ing-react-icons';
 export { ScreenHeading, type ScreenHeadingItem, type ScreenHeadingProps } from './ScreenHeading';
 export { PrimeIcon, type PrimeIconName, type PrimeIconProps } from './PrimeIcon';
+export { PeriodPicker, type PeriodPickerProps } from './PeriodPicker';
 export { createPrimeIcon } from './createPrimeIcon';
 export {
   MenuListAdapter,
@@ -175,6 +176,7 @@ export type { Toast, ToastAction, ToastApi, ToastHandle } from './toast/Toast.co
 export {
   Chart,
   type ChartFilterAction,
+  type ChartHandle,
   type ChartKind,
   type ChartProps,
   type ChartSeries,

@@ -26,6 +26,8 @@ export type {
   FacilityRow,
   FacilitySnapshot,
   FacilityUsage,
-  FacilityUsageDayDto,
+  FacilityUsagePeriod,
+  FacilityUsagePointDto,
   FacilityUsageResponse,
+  FacilityUtilization,
 } from './facilities.types';

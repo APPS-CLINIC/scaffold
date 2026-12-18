@@ -1,19 +1,28 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import {
+  BAR_COLUMN_SHARE,
+  BAR_GAP,
   FILTER_ICON_PATH,
   MAX_BAR_WIDTH,
-  MAX_COLUMNS_WITH_POINTS,
   MAX_VISIBLE_COLUMNS,
+  MIN_BAR_WIDTH,
   SCROLL_BAR_SPACE,
   firstInView,
   scrolls,
   seriesLayout,
 } from './chartModel';
-import type { ChartImageOptions, ChartImageRequest, ChartPalette, ChartProps } from './chartModel';
+import type {
+  ChartImageOptions,
+  ChartImageRequest,
+  ChartKind,
+  ChartPalette,
+  ChartProps,
+  ChartSeries,
+} from './chartModel';
 
 export type EChartsOptionInput = Pick<
   ChartProps,
-  'kind' | 'categories' | 'series' | 'formatValue'
+  'kind' | 'categories' | 'showColumnLabel' | 'series' | 'formatValue' | 'barRadius' | 'barMaxWidth'
 > & {
   /** With a label, the toolbox shows the filter icon. */
   filterLabel?: string;
@@ -29,13 +38,46 @@ export type EChartsOptionInput = Pick<
 const SHOW_ALL_ICON_PATH = 'M2 12l5-5v3.5h10V7l5 5-5 5v-3.5H7V17z';
 const SCROLL_ICON_PATH = 'M2 9.5h6V7l4 5-4 5v-2.5H2zm20 0h-6V7l-4 5 4 5v-2.5h6z';
 
+/**
+ * Where each bar of a stack ends, by the series' place in the list: its own value plus the
+ * values of the visible bars under it, positive and negative values apart. A stack is drawn as
+ * bars that all start at the axis, one behind the other, so a round top sits in the colour of
+ * the bar above it. Null where a bar's own value is 0: a bar of no height leaves no edge of its
+ * colour around the bar in front of it.
+ */
+function stackTops(
+  kind: ChartKind,
+  series: readonly ChartSeries[],
+): Map<number, (number | null)[]> {
+  const positive: number[] = [];
+  const negative: number[] = [];
+  const tops = new Map<number, (number | null)[]>();
+  series.forEach((item, index) => {
+    const layout = seriesLayout(kind, item, index);
+    if (item.hidden || layout.type !== 'bar' || !layout.stacked) return;
+    tops.set(
+      index,
+      item.values.map((value, column) => {
+        const sums = value < 0 ? negative : positive;
+        const top = (sums[column] ?? 0) + value;
+        sums[column] = top;
+        return value === 0 ? null : top;
+      }),
+    );
+  });
+  return tops;
+}
+
 /** ECharts settings for a chart; a pure function, so it is tested without a canvas. */
 export function buildEChartsOption(
   {
     kind,
     categories,
+    showColumnLabel,
     series,
     formatValue,
+    barRadius = 0,
+    barMaxWidth = MAX_BAR_WIDTH,
     filterLabel,
     first = 0,
     showAll = false,
@@ -73,6 +115,10 @@ export function buildEChartsOption(
       : {}),
   };
   const hasTools = Object.keys(tools).length > 0;
+  const tops = stackTops(kind, series);
+  // The bar at the bottom of a stack is in front, and the lines are in front of every bar.
+  const stackZ = (index: number) => 2 + [...tops.keys()].reverse().indexOf(index);
+  const lineZ = 3 + tops.size;
   return {
     animationDuration: 300,
     textStyle: { fontFamily: palette.fontFamily, color: palette.text },
@@ -124,35 +170,52 @@ export function buildEChartsOption(
       type: 'category',
       data: [...categories],
       // A label may hold a line break, such as the year under the day.
-      axisLabel: { ...text, lineHeight: 16 },
+      axisLabel: {
+        ...text,
+        lineHeight: 16,
+        ...(showColumnLabel ? { interval: (index: number) => showColumnLabel(index) } : {}),
+      },
       axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
     },
     yAxis: {
       type: 'value',
       axisLabel: { ...text, formatter: (value: number) => formatValue(value) },
-      splitLine: { lineStyle: { color: palette.gridLine } },
+      // A line across the plot at every value on the axis.
+      splitLine: { show: true, lineStyle: { color: palette.gridLine } },
     },
     series: series.flatMap((item, index) => {
-      const layout = seriesLayout(kind, index);
+      const layout = seriesLayout(kind, item, index);
       // A hidden series is left out: the bars above it in a stack drop down, and the bars
       // beside it take its room.
       if (item.hidden) return [];
+      const stackTop = tops.get(index);
       return [
         {
           id: item.id,
           name: item.name,
           type: layout.type,
-          data: [...item.values],
+          data: stackTop ?? [...item.values],
           color: item.color,
-          ...(layout.stacked ? { stack: 'total' } : {}),
           ...(layout.type === 'bar'
-            ? { barMaxWidth: MAX_BAR_WIDTH, emphasis: { disabled: true } }
-            : {
-                showSymbol: categories.length <= MAX_COLUMNS_WITH_POINTS,
-                lineStyle: { width: 2 },
+            ? {
+                barMaxWidth,
+                // All of more than sixty columns at once get thinner bars, so they stay apart.
+                ...(tooMany && showAll ? {} : { barMinWidth: MIN_BAR_WIDTH }),
+                barCategoryGap: Math.round((1 - BAR_COLUMN_SHARE) * 100) + '%',
+                // The bars of a stack overlap; other bars stand side by side.
+                barGap: stackTop ? '-100%' : Math.round(BAR_GAP * 100) + '%',
+                // Every bar is rounded on top. In a stack the bar above fills the corners
+                // around the round top of the bar in front of it.
+                itemStyle: { borderRadius: [barRadius, barRadius, 0, 0] },
                 emphasis: { disabled: true },
-                z: 3,
+                ...(stackTop ? { z: stackZ(index) } : {}),
+              }
+            : {
+                showSymbol: false,
+                lineStyle: { width: 3 },
+                emphasis: { disabled: true },
+                z: lineZ,
               }),
         },
       ];
@@ -165,7 +228,14 @@ export const IMAGE_LEGEND_SPACE = 40;
 
 export type EChartsImageOptionInput = Pick<
   ChartImageRequest,
-  'kind' | 'categories' | 'series' | 'formatValue' | 'unit'
+  | 'kind'
+  | 'categories'
+  | 'showColumnLabel'
+  | 'series'
+  | 'formatValue'
+  | 'unit'
+  | 'barRadius'
+  | 'barMaxWidth'
 > &
   Pick<ChartImageOptions, 'background' | 'legend'>;
 
@@ -175,14 +245,34 @@ export type EChartsImageOptionInput = Pick<
  * the plot when asked. The page shows those around the plot, outside the canvas.
  */
 export function buildEChartsImageOption(
-  { kind, categories, series, formatValue, unit, background, legend }: EChartsImageOptionInput,
+  {
+    kind,
+    categories,
+    showColumnLabel,
+    series,
+    formatValue,
+    unit,
+    barRadius,
+    barMaxWidth,
+    background,
+    legend,
+  }: EChartsImageOptionInput,
   screenPalette: ChartPalette,
 ): EChartsCoreOption {
   // An SVG keeps the font inside a quoted style attribute, so a font name such as
   // "Segoe UI" has to be quoted with single quotes there.
   const palette = { ...screenPalette, fontFamily: screenPalette.fontFamily.replaceAll('"', "'") };
   const option = buildEChartsOption(
-    { kind, categories, series, formatValue, showAll: true },
+    {
+      kind,
+      categories,
+      showColumnLabel,
+      series,
+      formatValue,
+      barRadius,
+      barMaxWidth,
+      showAll: true,
+    },
     palette,
     () => {},
   );
