@@ -26,6 +26,8 @@ describe('TopBarCustom', () => {
     });
 
     expect(container.firstElementChild).toHaveClass('px-6', 'py-2');
+    // Room under the items, so the tabs do not cover the bottom of a clicked item's ring.
+    expect(container.firstElementChild).toHaveClass('gap-1');
     expect(
       screen.getByRole('button', { name: i18n.t('topbar.recentlyViewed') }),
     ).toBeInTheDocument();

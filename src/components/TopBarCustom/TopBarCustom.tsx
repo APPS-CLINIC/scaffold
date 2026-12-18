@@ -31,7 +31,9 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
 
   return (
     <TopBar
-      className="px-6 py-2"
+      // Room between the row of items and the tabs for the ring around a clicked item,
+      // which reaches past the bottom of that row.
+      className="gap-1 px-6 py-2"
       logo={<Logo />}
       onLogoClick={() => navigate('/')}
       items={[
