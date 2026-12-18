@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { TopBarCustom } from './TopBarCustom';
@@ -25,9 +25,10 @@ describe('TopBarCustom', () => {
       initialEntries: ['/customers/42/general-data'],
     });
 
-    expect(container.firstElementChild).toHaveClass('px-6', 'py-2');
+    const bar = container.firstElementChild?.firstElementChild;
+    expect(bar).toHaveClass('px-6', 'py-2');
     // Room under the items, so the tabs do not cover the bottom of a clicked item's ring.
-    expect(container.firstElementChild).toHaveClass('gap-1');
+    expect(bar).toHaveClass('gap-1');
     expect(
       screen.getByRole('button', { name: i18n.t('topbar.recentlyViewed') }),
     ).toBeInTheDocument();
@@ -117,5 +118,72 @@ describe('TopBarCustom', () => {
 
     await user.click(screen.getByRole('button', { name: i18n.t('nav.tab.customers') }));
     expect(screen.getByLabelText('Current path')).toHaveTextContent('/customers/all');
+  });
+});
+
+describe('TopBarCustom menus', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('pl');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('pl');
+    window.localStorage.clear();
+  });
+
+  function renderBar() {
+    renderWithProviders(
+      <>
+        <TopBarCustom />
+        <button type="button">Elsewhere</button>
+      </>,
+      { initialEntries: ['/customers/42'] },
+    );
+  }
+
+  it('closes an open menu on a click off the bar', async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // It opens again after that.
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('closes an open menu on Escape', async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('closes an open menu when a tab is picked', async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    await user.click(screen.getByRole('button', { name: i18n.t('nav.tab.portfolio') }));
+
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('still switches the language picked in the menu', async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    await user.click(screen.getByRole('menuitem', { name: 'English' }));
+
+    expect(i18n.resolvedLanguage).toBe('en');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
