@@ -104,10 +104,13 @@ describe('createPaginatorTemplate', () => {
 });
 
 describe('DATA_TABLE_CLASS_NAME', () => {
-  it('sizes a page button to its number, with room on each side', () => {
-    // Fixed round buttons ran the four-digit numbers of a long list into each other.
+  it('keeps a page button round and as wide as its number, with room on each side', () => {
+    // Fixed 32 px circles could not hold the four-digit numbers of a long list.
     const classes = DATA_TABLE_CLASS_NAME.split(' ');
     expect(classes).toContain('[&_.p-paginator-page]:!w-auto');
     expect(classes).toContain('[&_.p-paginator-page]:!px-1.5');
+    expect(classes).toContain('[&_.p-paginator-page]:!h-auto');
+    expect(classes).toContain('[&_.p-paginator-page]:aspect-square');
+    expect(classes).not.toContain('sm:[&_.p-paginator-page]:!h-8');
   });
 });
