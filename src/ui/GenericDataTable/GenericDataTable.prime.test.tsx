@@ -1,7 +1,12 @@
 import { isValidElement, type ReactElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createPaginatorTemplate, mapPageEvent, mapSortEvent } from './GenericDataTable.prime';
+import {
+  createPaginatorTemplate,
+  DATA_TABLE_CLASS_NAME,
+  mapPageEvent,
+  mapSortEvent,
+} from './GenericDataTable.prime';
 
 // The PrimeReact event shapes are the vendor's; the translation into this repo's
 // page/sort contract is ours, and it is pure. Testing it here keeps the mapping
@@ -95,5 +100,14 @@ describe('createPaginatorTemplate', () => {
 
     render(entry({ first: 1, last: 10, totalRecords: 22 } as never) as ReactElement);
     expect(screen.getByText('Showing 1-10 of 22')).toBeInTheDocument();
+  });
+});
+
+describe('DATA_TABLE_CLASS_NAME', () => {
+  it('sizes a page button to its number, with room on each side', () => {
+    // Fixed round buttons ran the four-digit numbers of a long list into each other.
+    const classes = DATA_TABLE_CLASS_NAME.split(' ');
+    expect(classes).toContain('[&_.p-paginator-page]:!w-auto');
+    expect(classes).toContain('[&_.p-paginator-page]:!px-1.5');
   });
 });
