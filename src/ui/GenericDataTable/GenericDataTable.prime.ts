@@ -28,10 +28,11 @@ type PaginatorTemplateConfig = Exclude<PaginatorTemplate, string | undefined>;
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 
-// A page button is a circle as wide as its number plus a little room on each side, so the
-// four- and five-digit numbers of a long list fit in it and do not run into each other.
+// A page button keeps its height and grows sideways with its number, with padding inside and
+// a margin between buttons: a short number sits in a circle, a long one in a pill, and the
+// four- and five-digit numbers of a long list never touch.
 export const DATA_TABLE_CLASS_NAME =
-  'w-full max-w-full overflow-hidden bg-[var(--surface)] [&_.p-datatable-tbody>tr.p-row-odd]:!bg-[var(--row-striped)] [&_.p-datatable-row-expansion>td]:!p-0 [&_.p-datatable-thead>tr>th]:!bg-[var(--surface)] [&_.p-datatable-thead>tr>th]:!px-2 [&_.p-datatable-thead>tr>th]:!py-2 [&_.p-datatable-tbody>tr>td]:!px-2 [&_.p-datatable-tbody>tr>td]:!py-1.5 [&_.p-dropdown]:!h-8 [&_.p-sortable-column-icon]:!h-3 [&_.p-sortable-column-icon]:!w-3 sm:[&_.p-paginator-next]:!h-8 sm:[&_.p-paginator-next]:!min-w-8 [&_.p-paginator-page]:!w-auto [&_.p-paginator-page]:!px-1.5 [&_.p-paginator-page]:!h-auto [&_.p-paginator-page]:aspect-square sm:[&_.p-paginator-page]:!min-w-8 sm:[&_.p-paginator-prev]:!h-8 sm:[&_.p-paginator-prev]:!min-w-8';
+  'w-full max-w-full overflow-hidden bg-[var(--surface)] [&_.p-datatable-tbody>tr.p-row-odd]:!bg-[var(--row-striped)] [&_.p-datatable-row-expansion>td]:!p-0 [&_.p-datatable-thead>tr>th]:!bg-[var(--surface)] [&_.p-datatable-thead>tr>th]:!px-2 [&_.p-datatable-thead>tr>th]:!py-2 [&_.p-datatable-tbody>tr>td]:!px-2 [&_.p-datatable-tbody>tr>td]:!py-1.5 [&_.p-dropdown]:!h-8 [&_.p-sortable-column-icon]:!h-3 [&_.p-sortable-column-icon]:!w-3 sm:[&_.p-paginator-next]:!h-8 sm:[&_.p-paginator-next]:!min-w-8 [&_.p-paginator-page]:!mx-0.5 [&_.p-paginator-page]:!w-auto [&_.p-paginator-page]:!px-2 [&_.p-paginator-page]:tabular-nums sm:[&_.p-paginator-page]:!h-8 sm:[&_.p-paginator-page]:!min-w-8 sm:[&_.p-paginator-prev]:!h-8 sm:[&_.p-paginator-prev]:!min-w-8';
 
 function withAriaLabel(element: ReactElement, label: string | undefined): ReactElement {
   if (!label) return element;
