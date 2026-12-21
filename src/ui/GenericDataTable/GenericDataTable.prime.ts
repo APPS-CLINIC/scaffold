@@ -116,7 +116,12 @@ export function createDataTablePassThrough(
       root: {
         role: 'navigation',
         'aria-label': paginationLabel,
-        className: 'flex-wrap gap-0.5 px-2 py-1.5',
+        // The library's PaginatorTable puts its own page buttons straight in this element:
+        // 32 px circles with no padding, which a four-digit number overflows. A button with
+        // text only (a page number; the arrows hold an icon) keeps its height and grows
+        // sideways, as the page buttons do in the table class name.
+        className:
+          'flex-wrap gap-0.5 px-2 py-1.5 [&>button:not(:has(svg))]:!mx-px [&>button:not(:has(svg))]:!w-auto [&>button:not(:has(svg))]:min-w-8 [&>button:not(:has(svg))]:!px-2 [&>button:not(:has(svg))]:tabular-nums',
       },
       firstPageButton: {
         className: 'min-h-11 min-w-11 rounded-full sm:min-h-8 sm:min-w-8',

@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
+  createDataTablePassThrough,
   createPaginatorTemplate,
   DATA_TABLE_CLASS_NAME,
   mapPageEvent,
@@ -112,5 +113,24 @@ describe('DATA_TABLE_CLASS_NAME', () => {
     expect(classes).toContain('[&_.p-paginator-page]:!mx-0.5');
     expect(classes).toContain('sm:[&_.p-paginator-page]:!h-8');
     expect(classes).not.toContain('[&_.p-paginator-page]:aspect-square');
+  });
+});
+
+describe('createDataTablePassThrough', () => {
+  it('lets a page button put straight in the paginator grow sideways, but not an arrow', () => {
+    // The library's PaginatorTable puts its own 32 px page buttons in the paginator root.
+    const root = createDataTablePassThrough('Customers', 'Pages', 'Per page', false).paginator
+      ?.root as { className?: string } | undefined;
+    const classes = root?.className?.split(' ') ?? [];
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'flex-wrap',
+        '[&>button:not(:has(svg))]:!w-auto',
+        '[&>button:not(:has(svg))]:min-w-8',
+        '[&>button:not(:has(svg))]:!px-2',
+        '[&>button:not(:has(svg))]:!mx-px',
+        '[&>button:not(:has(svg))]:tabular-nums',
+      ]),
+    );
   });
 });
