@@ -116,12 +116,13 @@ export function createDataTablePassThrough(
       root: {
         role: 'navigation',
         'aria-label': paginationLabel,
-        // The library's PaginatorTable puts its own page buttons straight in this element:
-        // 32 px circles with no padding, which a four-digit number overflows. A button with
-        // text only (a page number; the arrows hold an icon) keeps its height and grows
-        // sideways, as the page buttons do in the table class name.
+        // The library's PaginatorTable draws its own page buttons in this element, some
+        // straight in it and the middle ones in a wrapper: 32 px circles with no padding,
+        // which a four-digit number overflows. A button with text only (a page number; the
+        // arrows hold an icon) keeps its height and grows sideways, like the PrimeReact page
+        // buttons, which the table class name styles and which are left out here.
         className:
-          'flex-wrap gap-0.5 px-2 py-1.5 [&>button:not(:has(svg))]:!mx-px [&>button:not(:has(svg))]:!w-auto [&>button:not(:has(svg))]:min-w-8 [&>button:not(:has(svg))]:!px-2 [&>button:not(:has(svg))]:tabular-nums',
+          'flex-wrap gap-0.5 px-2 py-1.5 [&_button:not(:has(svg)):not(.p-paginator-page)]:!mx-px [&_button:not(:has(svg)):not(.p-paginator-page)]:!w-auto [&_button:not(:has(svg)):not(.p-paginator-page)]:min-w-8 [&_button:not(:has(svg)):not(.p-paginator-page)]:!px-2 [&_button:not(:has(svg)):not(.p-paginator-page)]:tabular-nums',
       },
       firstPageButton: {
         className: 'min-h-11 min-w-11 rounded-full sm:min-h-8 sm:min-w-8',

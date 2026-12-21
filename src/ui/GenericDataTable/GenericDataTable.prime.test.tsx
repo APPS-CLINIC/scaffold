@@ -117,19 +117,19 @@ describe('DATA_TABLE_CLASS_NAME', () => {
 });
 
 describe('createDataTablePassThrough', () => {
-  it('lets a page button put straight in the paginator grow sideways, but not an arrow', () => {
-    // The library's PaginatorTable puts its own 32 px page buttons in the paginator root.
+  it("lets the library's page buttons anywhere in the paginator grow sideways, but not an arrow", () => {
+    // The library's PaginatorTable draws its own 32 px page buttons in the paginator, some in a wrapper.
     const root = createDataTablePassThrough('Customers', 'Pages', 'Per page', false).paginator
       ?.root as { className?: string } | undefined;
     const classes = root?.className?.split(' ') ?? [];
     expect(classes).toEqual(
       expect.arrayContaining([
         'flex-wrap',
-        '[&>button:not(:has(svg))]:!w-auto',
-        '[&>button:not(:has(svg))]:min-w-8',
-        '[&>button:not(:has(svg))]:!px-2',
-        '[&>button:not(:has(svg))]:!mx-px',
-        '[&>button:not(:has(svg))]:tabular-nums',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!w-auto',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:min-w-8',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!px-2',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!mx-px',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:tabular-nums',
       ]),
     );
   });
