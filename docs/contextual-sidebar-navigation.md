@@ -262,7 +262,7 @@ type NavigationIconComponent = ComponentType<{ className?: string }>;
 ```
 
 `NavigationIcon` instantiates the configured component and applies consistent
-size, orange navigation color, and decorative accessibility semantics. Choosing
+size, a white icon on an orange circle, and decorative accessibility semantics. Choosing
 a new icon does not require changing a union or adding a registry entry.
 The icon is required because the collapsed sidebar intentionally displays no
 item text.

@@ -35,6 +35,16 @@ describe('TopBarCustom', () => {
     expect(screen.getByRole('button', { name: i18n.t('topbar.quickSearch') })).toBeInTheDocument();
   });
 
+  it.each(['topbar.recentlyViewed', 'topbar.quickSearch', 'topbar.myProfile'] as const)(
+    'draws the icon of %s in a ring',
+    (labelKey) => {
+      renderWithProviders(<TopBarCustom />);
+
+      const icon = screen.getByRole('button', { name: i18n.t(labelKey) }).querySelector('svg');
+      expect(icon?.parentElement).toHaveClass('rounded-full', 'border');
+    },
+  );
+
   it.each(['/customers/42', '/customers/42/general-data', '/customers/42/general-data/record-7'])(
     'keeps the global Customers tab active for customer path %s',
     (pathname) => {

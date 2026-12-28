@@ -80,7 +80,7 @@ export function ContextualSidebar() {
               onClick={() => setIsCollapsed((current) => !current)}
               className="inline-flex min-h-11 w-full items-center justify-center px-0 text-sm"
             >
-              <NavigationIcon icon={Menu} />
+              <Menu aria-hidden="true" className="h-5 w-5" />
             </button>
           }
         >
@@ -100,7 +100,7 @@ export function ContextualSidebar() {
                 selectedId={sidebar.activeItemId ?? undefined}
                 // Collapsed, this padding centres the icon in the 4rem rail. Centring by flex would
                 // depend on the width of the menu, which can be wider than the rail.
-                buttonClassName="min-h-11 w-full !justify-start !rounded-none px-5 text-left text-sm"
+                buttonClassName="min-h-11 w-full !justify-start !rounded-none px-4 text-left text-sm"
                 onItemSelect={(item) => {
                   const resolvedItem = sidebar.items.find((candidate) => candidate.id === item.id);
                   if (resolvedItem) navigate(resolvedItem.path);

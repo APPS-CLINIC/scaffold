@@ -162,7 +162,7 @@ describe('ContextualSidebar', () => {
       await user.click(screen.getByRole('button', { name: i18n.t('nav.sidebar.collapse') }));
 
       const row = screen.getByRole('button', { name: i18n.t(labelKey) });
-      expect(row).toHaveClass('px-5');
+      expect(row).toHaveClass('px-4');
       expect(row.className).not.toContain('justify-center');
     },
   );

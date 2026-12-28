@@ -1,14 +1,45 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
-import { TabMenu, TopBar } from '@/ui';
+import { TabMenu, TopBar, type NavigationIconComponent } from '@/ui';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, Clock, Logout, Search, Settings } from 'ing-react-icons';
+import { Check, Logout, OnePerson, Search, Settings } from 'ing-react-icons';
 import { useAppSelector } from '@/app/hooks';
 import { chooseLanguage } from '@/i18n';
 import { LANGUAGES, type LanguageOption } from '@/i18n/languages';
 import { selectPathname } from '@/features/urlState/urlState.selectors';
 import { resolveNavigation } from '@/routes/navigation';
 import { Logo } from '@/components/Logo';
+
+/** A clock with an arrow that turns back; `ing-react-icons` has only the plain `Clock`. */
+function HistoryIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="2 2 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      className={className}
+    >
+      <path d="M5.4 12.4a6.65 6.65 0 1 0 .63-3" />
+      <path d="M5.23 5.7v3.7h3.85" strokeLinejoin="round" />
+      <path d="M12 7.85v4.45l2.3 2.15" />
+      <circle cx="12" cy="12.3" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** An orange icon in a thin grey ring. */
+function RingIcon({ icon: Icon }: { icon: NavigationIconComponent }) {
+  return (
+    <span
+      aria-hidden="true"
+      // `!` because the library gives every span in an item of the bar its own border colour.
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border !border-[#bdbdbd] text-[var(--navigation-accent)]"
+    >
+      <Icon className="h-5 w-5" />
+    </span>
+  );
+}
 
 /**
  * Top bar with the primary tab navigation (IWA TopBar + TabMenu).
@@ -80,14 +111,14 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
           <TopBar.Item
             key="recently-viewed"
             menu={false}
-            icon={<Clock className="text-fg-primary" />}
+            icon={<RingIcon icon={HistoryIcon} />}
             label={t('topbar.recentlyViewed')}
             onClick={closeMenus}
           />,
           <TopBar.Item
             key="quick-search"
             menu={false}
-            icon={<Search className="text-fg-primary" />}
+            icon={<RingIcon icon={Search} />}
             label={t('topbar.quickSearch')}
             onClick={closeMenus}
           />,
@@ -118,7 +149,7 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
             key={`my-profile-${menuRound}`}
             menu
             menuProps={{
-              icon: <Settings />,
+              icon: <RingIcon icon={OnePerson} />,
               label: t('topbar.myProfile'),
               items: [
                 { icon: <Settings />, label: t('topbar.settings') },

@@ -31,7 +31,6 @@ export const Check = glyph('Check');
 export const ChevronDown = glyph('ChevronDown');
 export const ChevronRight = glyph('ChevronRight');
 export const Clipboard = glyph('Clipboard');
-export const Clock = glyph('Clock');
 export const Cross = glyph('Cross');
 export const Document = glyph('Document');
 export const Download = glyph('Download');
