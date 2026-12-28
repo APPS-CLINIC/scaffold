@@ -149,7 +149,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.generalData') }),
     ).toBeInTheDocument();
     expect(view.getAllByText('First Customer').length).toBeGreaterThan(0);
-    expect(view.container.querySelector('.pi-briefcase')).toBeInTheDocument();
+    expect(
+      view.container.querySelector('[data-icon="ming_services_businessOutline"]'),
+    ).toBeInTheDocument();
     expect(summaryRequestCount()).toBe(1);
     expect(requestedPaths.filter((path) => path.endsWith('/customers/first'))).toHaveLength(1);
     expect(
@@ -177,7 +179,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.dashboard') }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).not.toBeInTheDocument();
+    expect(
+      view.container.querySelector('[data-icon="ming_services_businessOutline"]'),
+    ).not.toBeInTheDocument();
     expect(summaryRequestCount()).toBe(1);
 
     await act(async () => {
@@ -186,7 +190,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.dashboard') }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).not.toBeInTheDocument();
+    expect(
+      view.container.querySelector('[data-icon="ming_services_businessOutline"]'),
+    ).not.toBeInTheDocument();
     expect(summaryRequestCount()).toBe(1);
 
     await act(async () => {
@@ -195,7 +201,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.generalData') }),
     ).toBeInTheDocument();
-    const persistentSummaryIcon = view.container.querySelector('.pi-briefcase');
+    const persistentSummaryIcon = view.container.querySelector(
+      '[data-icon="ming_services_businessOutline"]',
+    );
     expect(persistentSummaryIcon).toBeInTheDocument();
     expect(requestedPaths.filter((path) => path.endsWith('/customers/first'))).toHaveLength(1);
     expect(
@@ -209,7 +217,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.generalData') }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
     expect(summaryRequestCount()).toBe(1);
 
     await act(async () => {
@@ -224,7 +234,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
         name: i18n.t('customers.details.fmData.section.cpac'),
       }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
     expect(requestedPaths.filter((path) => path.endsWith('/customers/first'))).toHaveLength(1);
     expect(summaryRequestCount()).toBe(1);
 
@@ -243,7 +255,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
         name: i18n.t('customers.details.fmData.section.cpac'),
       }),
     ).not.toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
 
     await act(async () => {
       await router.navigate('/customers/first/reviews');
@@ -260,7 +274,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
         name: i18n.t('customers.details.reviews.part.reviewDates'),
       }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
     expect(summaryRequestCount()).toBe(1);
 
     await act(async () => {
@@ -269,7 +285,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.monitoring') }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
     expect(summaryRequestCount()).toBe(1);
 
     await act(async () => {
@@ -279,7 +297,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.getByRole('heading', { level: 2, name: i18n.t('nav.customerDetail.reviews') }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
     expect(summaryRequestCount()).toBe(1);
 
     // The redirect from the bare tab replaced its history entry, so going back skips it.
@@ -306,7 +326,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
         name: i18n.t('customers.details.reviews.part.facilities'),
       }),
     ).toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
 
     await act(async () => {
       await router.navigate('/customers/first/reviews/unknown-part');
@@ -317,7 +339,9 @@ describe('CustomerDetailLayout routing lifecycle', () => {
     expect(
       view.queryByRole('navigation', { name: i18n.t('customers.details.reviews.menuAriaLabel') }),
     ).not.toBeInTheDocument();
-    expect(view.container.querySelector('.pi-briefcase')).toBe(persistentSummaryIcon);
+    expect(view.container.querySelector('[data-icon="ming_services_businessOutline"]')).toBe(
+      persistentSummaryIcon,
+    );
 
     view.unmount();
     store.dispatch(baseApi.util.resetApiState());

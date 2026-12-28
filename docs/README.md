@@ -48,6 +48,8 @@ The full, indexed list lives in [`adr/README.md`](adr/README.md).
 - [Contextual sidebar navigation](contextual-sidebar-navigation.md) — typed
   configuration, URL behavior, IWA composition, icon selection, and extension
   guide.
+- [Icons](icons.md) — the SVG set from Figma, how to add an icon, and the list of
+  icons in use with their files.
 - [Generic data table and customer list](generic-data-table-and-customer-list.md)
   — typed per-cell configuration, expandable detail allowlists, server-driven
   queries, URL state, RTK Query ownership, user-chosen column set and order

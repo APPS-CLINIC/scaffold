@@ -1,4 +1,4 @@
-import { Settings } from 'ing-react-icons';
+import { Settings } from '@/icons';
 import { matchRoutes, type RouteObject } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { NavigationTreeItemConfig } from '@/routes/navigation';

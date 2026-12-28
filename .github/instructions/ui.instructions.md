@@ -12,13 +12,11 @@ applyTo: 'src/ui/**'
   them.
 - Every new primitive must be exported (with its prop types) from
   `src/ui/index.ts`. Feature/route code imports only from `@/ui`.
-- One exception to importing only from `@/ui`: a module that calls a primitive
-  while it is being evaluated, rather than while rendering, imports that
-  primitive from its own file. `navigation.manifest.ts` builds its icons at
-  module scope, so it imports `@/ui/createPrimeIcon` directly; going through the
-  barrel would make it wait for every primitive to initialise, and one import
-  cycle then leaves the binding undefined — `(0 , createPrimeIcon) is not a
-function`, thrown from the manifest rather than from the cycle.
+- Icons come from `@/icons`, not from an icon package or an icon font, and are
+  not redrawn in a component. Parts of a control (the tick of a checkbox, the
+  caret of a tree row) and illustrations stay with their component. `src/icons` imports nothing from the app, so a module
+  that needs an icon while it is being evaluated (`navigation.manifest.ts`) can
+  use it without an import cycle.
 - A hook that renders or styles UI is a primitive and lives here too
   (`useCustomIcon` is the example), exported from the same barrel. Only
   store-bound hooks belong in `src/app/hooks.ts`. There is no third home for

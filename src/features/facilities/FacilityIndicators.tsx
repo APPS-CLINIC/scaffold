@@ -1,21 +1,22 @@
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { InfoPopover, PrimeIcon } from '@/ui';
-import type { PrimeIconName } from '@/ui';
+import { BarChart, Briefcase, CreditCard, Currencies, Office, People, Shield } from '@/icons';
+import { InfoPopover } from '@/ui';
 import type { FacilityIndicator, FacilityRow } from './facilities.types';
 
 const indicators: readonly {
   kind: FacilityIndicator;
-  icon: PrimeIconName;
+  icon: ComponentType<{ className?: string }>;
   labelKey: MessageKey;
 }[] = [
-  { kind: 'creditAccounts', icon: 'credit-card', labelKey: 'facilities.indicator.creditAccounts' },
-  { kind: 'currencies', icon: 'database', labelKey: 'facilities.indicator.currencies' },
-  { kind: 'borrowers', icon: 'users', labelKey: 'facilities.indicator.borrowers' },
-  { kind: 'collaterals', icon: 'shield', labelKey: 'facilities.indicator.collaterals' },
-  { kind: 'structure', icon: 'building', labelKey: 'facilities.indicator.structure' },
-  { kind: 'ownership', icon: 'briefcase', labelKey: 'facilities.indicator.ownership' },
-  { kind: 'ratings', icon: 'chart-line', labelKey: 'facilities.indicator.ratings' },
+  { kind: 'creditAccounts', icon: CreditCard, labelKey: 'facilities.indicator.creditAccounts' },
+  { kind: 'currencies', icon: Currencies, labelKey: 'facilities.indicator.currencies' },
+  { kind: 'borrowers', icon: People, labelKey: 'facilities.indicator.borrowers' },
+  { kind: 'collaterals', icon: Shield, labelKey: 'facilities.indicator.collaterals' },
+  { kind: 'structure', icon: Office, labelKey: 'facilities.indicator.structure' },
+  { kind: 'ownership', icon: Briefcase, labelKey: 'facilities.indicator.ownership' },
+  { kind: 'ratings', icon: BarChart, labelKey: 'facilities.indicator.ratings' },
 ];
 
 export interface FacilityIndicatorsProps {
@@ -31,7 +32,7 @@ export function FacilityIndicators({ facility, onOpenRelated }: FacilityIndicato
       className="inline-flex shrink-0 items-center gap-0.5"
       aria-label={t('facilities.indicators')}
     >
-      {indicators.map(({ kind, icon, labelKey }) => {
+      {indicators.map(({ kind, icon: Icon, labelKey }) => {
         const entries = facility.indicators[kind];
         const label = t(labelKey);
         return (
@@ -41,7 +42,7 @@ export function FacilityIndicators({ facility, onOpenRelated }: FacilityIndicato
             muted={entries.length === 0}
             trigger={
               <>
-                <PrimeIcon name={icon} className="!text-base" />
+                <Icon className="h-5 w-5" />
                 {entries.length > 0 ? (
                   <span
                     aria-hidden="true"

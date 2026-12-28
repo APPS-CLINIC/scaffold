@@ -1,9 +1,9 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download } from 'ing-react-icons';
 import { format } from 'date-fns/format';
 import { formatDmyDate } from '@/i18n/dateFormats';
 import type { MessageKey } from '@/i18n/messages/pl';
+import { Download } from '@/icons';
 import {
   Button,
   DatePicker,
@@ -102,7 +102,7 @@ function DownloadLink({
       onClick={onClick}
       className="group inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-sm text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <Download aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]" />
+      <Download className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]" />
       <span className="underline group-hover:no-underline">{label}</span>
     </button>
   );

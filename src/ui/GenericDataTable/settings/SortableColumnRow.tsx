@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { IconButton, Select, twMerge } from 'iwa-react-components';
 import { useTranslation } from 'react-i18next';
+import { Cross, Menu } from '@/icons';
 import type { GenericDataTableField, TableColumnOption } from '../GenericDataTable.types';
 import type { ColumnDraftRow } from './columnSettingsDraft';
 
@@ -67,7 +68,7 @@ export function SortableColumnRow<T extends object>({
         {...attributes}
         {...listeners}
       >
-        <span className="pi pi-bars" aria-hidden="true" />
+        <Menu className="h-5 w-5" />
       </button>
       {row.added ? (
         <Select
@@ -90,19 +91,7 @@ export function SortableColumnRow<T extends object>({
           onClick={onRemove}
           icon={
             // IWA's IconButton takes no aria-label, so the icon names the control.
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              role="img"
-              aria-label={t('table.settings.row.remove', { position })}
-            >
-              <path
-                d="M5 5l10 10M15 5L5 15"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-            </svg>
+            <Cross className="h-5 w-5" aria-label={t('table.settings.row.remove', { position })} />
           }
         />
       </span>

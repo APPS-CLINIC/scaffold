@@ -1,14 +1,39 @@
+import { basename } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
+import svgr from 'vite-plugin-svgr';
+
+/**
+ * Prepares an icon exported from Figma: its shapes take the colour of the text around it, and
+ * the drawing carries the name of its file. White parts and gradients stay as they are.
+ */
+function prepareIcon(svg: string, _config: unknown, { filePath = '' }: { filePath?: string }) {
+  return svg
+    .replace(/\b(fill|stroke)="(?!none"|white"|#fff"|#ffffff"|url\()[^"]*"/gi, '$1="currentColor"')
+    .replace('<svg', `<svg data-icon="${basename(filePath, '.svg')}"`);
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      // `import Icon from './icon.svg?react'` gives a component.
+      svgr({
+        svgrOptions: {
+          plugins: [prepareIcon, '@svgr/plugin-jsx'],
+          icon: 24,
+          svgProps: {
+            'aria-hidden': "{!props['aria-label']}",
+            role: "{props['aria-label'] ? 'img' : undefined}",
+          },
+        },
+      }),
+    ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -42,7 +67,6 @@ export default defineConfig(({ mode }) => {
         'iwa-react-components': fileURLToPath(
           new URL('./src/test/iwaDouble/index.js', import.meta.url),
         ),
-        'ing-react-icons': fileURLToPath(new URL('./src/test/ingIconsDouble.tsx', import.meta.url)),
       },
       globals: true,
       environment: 'jsdom',

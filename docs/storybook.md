@@ -82,8 +82,7 @@ history and application layout, verify the real route as well.
 ## Validation boundary
 
 The Storybook Vite configuration is separate from the application's test
-configuration and retains real `iwa-react-components` and `ing-react-icons`
-imports. Full preview rendering, static build and browser tests therefore need
+configuration and retains real `iwa-react-components` imports. Full preview rendering, static build and browser tests therefore need
 those dependencies. Do not use the repository's test doubles as a visual theme.
 
 `npm test` includes portable-story smoke checks, provider isolation and async
