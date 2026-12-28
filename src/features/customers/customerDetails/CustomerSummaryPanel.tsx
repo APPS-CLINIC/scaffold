@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { STATIC_DICTIONARY, useDictionary } from '@/features/dictionaries';
-import { Card, PrimeIcon, Skeleton, Status, useCustomIcon } from '@/ui';
+import { Briefcase } from '@/icons';
+import { Card, Skeleton, Status, useCustomIcon } from '@/ui';
 import { CustomerField, ValueSkeleton, type CustomerFieldRow } from './CustomerFields';
 import { isAwaitingData } from './customerDetails.api';
 import { useCustomerFormatters } from './customerDetails.formatters';
@@ -8,7 +9,7 @@ import { EMPTY_CUSTOMER_SUMMARY } from './customerSummary.adapter';
 import { useGetCustomerSummaryQuery } from './customerSummary.api';
 import type { CustomerSummary } from './customerSummary.types';
 
-const CUSTOMER_GLYPH = <PrimeIcon name="briefcase" />;
+const CUSTOMER_GLYPH = <Briefcase />;
 
 // The panel's two-column split: stacked below lg, side by side from lg. Both columns are
 // content-sized and left-aligned, so Rating sits next to the identification data instead of

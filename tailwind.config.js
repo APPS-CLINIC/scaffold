@@ -7,7 +7,6 @@ export default {
     // use are generated (Tailwind ignores node_modules by default).
     './node_modules/iwa-react-components/**/*.{js,jsx,mjs,cjs}',
     './node_modules/iwa-react-error-handling/**/*.{js,jsx,mjs,cjs}',
-    './node_modules/ing-react-icons/**/*.{js,jsx,mjs,cjs}',
   ],
   theme: {
     extend: {

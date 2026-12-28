@@ -16,6 +16,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { Plus } from '@/icons';
 import { Button, CustomizableDialog } from '@/ui';
 import { useTranslation } from 'react-i18next';
 import { DialogHeading } from '../../DialogHeading';
@@ -237,10 +238,7 @@ export function TableColumnSettingsForm<T extends object>({
             disabled={!canAddRow(draft)}
             onClick={addRow}
           >
-            <span
-              aria-hidden="true"
-              className="pi pi-plus text-xs text-[var(--navigation-accent)] group-disabled:text-[#b3bcc7]"
-            />
+            <Plus className="h-4 w-4 text-[var(--navigation-accent)] group-disabled:text-[#b3bcc7]" />
             <span className="underline underline-offset-2">{t('table.settings.addColumn')}</span>
           </button>
         </div>

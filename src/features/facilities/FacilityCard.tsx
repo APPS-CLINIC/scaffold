@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { Card, PrimeIcon, Status, useCustomIcon } from '@/ui';
+import { Briefcase } from '@/icons';
+import { Card, Status, useCustomIcon } from '@/ui';
 import type { FacilityDetailsResponse } from './facilities.types';
 
-const FACILITY_GLYPH = <PrimeIcon name="briefcase" />;
+const FACILITY_GLYPH = <Briefcase />;
 
 /** Label and value rows of the facility card. */
 function FacilityFields({ rows }: { rows: readonly { labelKey: MessageKey; value: string }[] }) {

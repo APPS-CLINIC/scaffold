@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DATE_DMY_FORMAT_OPTIONS } from '@/i18n/dateFormats';
+import { Refresh } from '@/icons';
 import { ActionLink } from '@/ui';
 
 export interface CustomerDataAsOfProps {
@@ -30,21 +31,7 @@ export function CustomerDataAsOf({ fulfilledTimeStamp, onRefresh }: CustomerData
           the rows below further down. */}
       <span className="inline-flex h-5 items-center">
         <ActionLink
-          icon={
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]"
-            >
-              <path d="M20 7v5h-5M4 17v-5h5" />
-              <path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9" />
-            </svg>
-          }
+          icon={<Refresh className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]" />}
           label={t('customers.actions.refresh')}
           onClick={async () => {
             await onRefresh();

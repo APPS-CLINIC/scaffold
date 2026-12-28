@@ -97,7 +97,6 @@ describe('useCustomIcon', () => {
       'bg-[var(--navigation-accent)]',
       'text-white',
     );
-    expect(screen.getByTestId('icon').className).toContain('[&_.pi]:text-4xl');
     expect(screen.getByTestId('icon').className).toContain('[&_svg]:size-12');
   });
 

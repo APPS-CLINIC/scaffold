@@ -4,6 +4,7 @@ import type * as IwaComponents from 'iwa-react-components';
 import type { MenuItem } from 'primereact/menuitem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
+import { Check } from '@/icons';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { TopBarCustom } from './TopBarCustom';
 
@@ -41,11 +42,9 @@ function languageMenu(): ItemMenu {
   return menu;
 }
 
-/** The icon name of each language in the menu; only a tick has one. */
-function languageIconNames(): (string | undefined)[] {
-  return languageMenu().items.map(
-    (entry: MenuItem) => (entry.icon as ReactElement<{ name?: string }>).props.name,
-  );
+/** For each language in the menu, whether its icon is the tick. */
+function tickedLanguages(): boolean[] {
+  return languageMenu().items.map((entry: MenuItem) => (entry.icon as ReactElement).type === Check);
 }
 
 beforeEach(async () => {
@@ -73,7 +72,7 @@ describe('TopBarCustom language menu', () => {
 
     const icons: unknown[] = languageMenu().items.map((entry: MenuItem) => entry.icon as unknown);
     expect(icons.every((icon: unknown) => isValidElement(icon))).toBe(true);
-    expect(languageIconNames()).toEqual(['check', undefined]);
+    expect(tickedLanguages()).toEqual([true, false]);
   });
 
   it('switches the app to the picked language and remembers it', async () => {
@@ -86,6 +85,6 @@ describe('TopBarCustom language menu', () => {
     expect(i18n.resolvedLanguage).toBe('en');
     expect(window.localStorage.getItem('scaffold.language')).toBe('en');
     expect(languageMenu().label).toBe('English');
-    expect(languageIconNames()).toEqual([undefined, 'check']);
+    expect(tickedLanguages()).toEqual([false, true]);
   });
 });

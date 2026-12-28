@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronRight } from '@/icons';
 import type { ResolvedNavigationNode } from '@/routes/navigation';
-import {
-  NavigationIcon,
-  NavigationMenuItem,
-  PrimeIcon,
-  twMerge,
-  type NavigationMenuSubNode,
-} from '@/ui';
+import { NavigationIcon, NavigationMenuItem, twMerge, type NavigationMenuSubNode } from '@/ui';
 
 interface NavigationTreeRowProps {
   item: ResolvedNavigationNode;
@@ -42,6 +37,7 @@ function NavigationTreeRow({ item, expandedIds, isCollapsed, depth }: Navigation
           onClick: () => navigate(child.path),
         }))
       : [];
+  const ToggleIcon = expanded ? ChevronDown : ChevronRight;
   const showsRecursiveChildren = hasChildren && !usesNativeSubNodes;
   const toggleLabel = `${t(
     expanded ? 'nav.sidebar.collapse' : 'nav.sidebar.expand',
@@ -95,7 +91,7 @@ function NavigationTreeRow({ item, expandedIds, isCollapsed, depth }: Navigation
                 onClick={() => setExpanded((current) => !current)}
                 className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-[var(--navigation-accent)]"
               >
-                <PrimeIcon name={expanded ? 'chevron-down' : 'chevron-right'} />
+                <ToggleIcon className="h-5 w-5" />
               </button>
             ) : null}
           </div>

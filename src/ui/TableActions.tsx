@@ -1,8 +1,8 @@
 import { forwardRef } from 'react';
 import type { HTMLAttributes } from 'react';
-import { Download, Settings } from 'ing-react-icons';
 import { Switch, twMerge } from 'iwa-react-components';
 import { useTranslation } from 'react-i18next';
+import { Download, Settings } from '@/icons';
 import { useCustomIcon } from './icon/useCustomIcon';
 
 export interface TableActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {

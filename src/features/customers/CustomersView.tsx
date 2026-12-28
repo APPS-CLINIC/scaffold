@@ -4,6 +4,7 @@ import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useAppSelector } from '@/app/hooks';
 import { DATE_DMY_FORMAT_OPTIONS } from '@/i18n/dateFormats';
 import type { MessageKey } from '@/i18n/messages/pl';
+import { Refresh } from '@/icons';
 import { useTableColumnSettings } from '@/features/tableSettings';
 import { listLoadCause, type ListLoadCause } from '@/features/urlState/listLoadCause';
 import type { ListQuery } from '@/features/urlState/urlState.schema';
@@ -21,7 +22,6 @@ import {
   TableColumnSettingsDialog,
   TableFilters,
   TableToolbar,
-  Refresh,
   type GenericDataTableField,
   type GenericDataTableLabels,
   type GenericDataTablePageChange,
@@ -294,7 +294,7 @@ export function CustomersView() {
               <span>{t('customers.dataAsOf')}</span>
               <strong className="font-bold text-[var(--text)]">{dataAsOf}</strong>
               <ActionLink
-                icon={<Refresh />}
+                icon={<Refresh className="h-5 w-5 shrink-0" />}
                 label={t('customers.actions.refresh')}
                 onClick={() => setAttempt((current) => current + 1)}
               />

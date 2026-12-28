@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
-import { PrimeIcon, TabMenu, TopBar } from '@/ui';
-import { Hide, Logout, Settings } from 'ing-react-icons';
+import { TabMenu, TopBar } from '@/ui';
+import { Check, History, Logout, Search, Settings } from '@/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/app/hooks';
@@ -77,19 +77,17 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
           navigate('/');
         }}
         items={[
-          // TODO: swap in the proper ing-react-icons glyphs (only the names
-          // confirmed to exist are used here: Hide/Settings/Logout).
           <TopBar.Item
             key="recently-viewed"
             menu={false}
-            icon={<Hide className="text-fg-primary" />}
+            icon={<History className="text-fg-primary" />}
             label={t('topbar.recentlyViewed')}
             onClick={closeMenus}
           />,
           <TopBar.Item
             key="quick-search"
             menu={false}
-            icon={<Settings className="text-fg-primary" />}
+            icon={<Search className="text-fg-primary" />}
             label={t('topbar.quickSearch')}
             onClick={closeMenus}
           />,
@@ -106,7 +104,7 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
                 // tick would still show: the other languages get an empty box of the tick's width.
                 icon:
                   code === language.code ? (
-                    <PrimeIcon name="check" />
+                    <Check className="h-5 w-5" />
                   ) : (
                     <span aria-hidden="true" className="inline-block w-5" />
                   ),

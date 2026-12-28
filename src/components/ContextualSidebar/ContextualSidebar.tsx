@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Hide } from 'ing-react-icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Hide } from '@/icons';
 import { resolveNavigation } from '@/routes/navigation';
 import { MenuListAdapter, NavigationIcon, NavigationPanel, twMerge } from '@/ui';
 import { NavigationTree } from './NavigationTree';

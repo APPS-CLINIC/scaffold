@@ -1,19 +1,15 @@
-import { Settings } from 'ing-react-icons';
-// Deliberately not the `@/ui` barrel. These icons are built while this module is
-// evaluated, so pulling the whole barrel in makes the manifest depend on every UI
-// primitive being initialised first — an import cycle then leaves `createPrimeIcon`
-// undefined and fails with `(0 , createPrimeIcon) is not a function`.
-import { createPrimeIcon } from '@/ui/createPrimeIcon';
+import {
+  BarChart,
+  Basket,
+  Calendar,
+  CreditCard,
+  Home,
+  IdCard,
+  Settings,
+  Shield,
+  Show,
+} from '@/icons';
 import type { NavigationManifest } from './navigation.types';
-
-const dashboardIcon = createPrimeIcon('home');
-const generalDataIcon = createPrimeIcon('id-card');
-const complianceIcon = createPrimeIcon('shield');
-const fmDataIcon = createPrimeIcon('chart-line');
-const reviewsIcon = createPrimeIcon('calendar');
-const monitoringIcon = createPrimeIcon('eye');
-const limitsIcon = createPrimeIcon('credit-card');
-const productsIcon = createPrimeIcon('box');
 
 /**
  * The single editable definition for every navigation surface. Route
@@ -142,49 +138,49 @@ export const navigationManifest = {
               id: 'dashboard',
               segment: 'dashboard',
               labelKey: 'nav.customerDetail.dashboard',
-              icon: dashboardIcon,
+              icon: Home,
             },
             {
               id: 'general-data',
               segment: 'general-data',
               labelKey: 'nav.customerDetail.generalData',
-              icon: generalDataIcon,
+              icon: IdCard,
             },
             {
               id: 'cdd-crs-fatca',
               segment: 'cdd-crs-fatca',
               labelKey: 'nav.customerDetail.cddCrsFatca',
-              icon: complianceIcon,
+              icon: Shield,
             },
             {
               id: 'fm-data',
               segment: 'fm-data',
               labelKey: 'nav.customerDetail.fmData',
-              icon: fmDataIcon,
+              icon: BarChart,
             },
             {
               id: 'reviews',
               segment: 'reviews',
               labelKey: 'nav.customerDetail.reviews',
-              icon: reviewsIcon,
+              icon: Calendar,
             },
             {
               id: 'monitoring',
               segment: 'monitoring',
               labelKey: 'nav.customerDetail.monitoring',
-              icon: monitoringIcon,
+              icon: Show,
             },
             {
               id: 'limits',
               segment: 'limits',
               labelKey: 'nav.customerDetail.limits',
-              icon: limitsIcon,
+              icon: CreditCard,
             },
             {
               id: 'products',
               segment: 'products',
               labelKey: 'nav.customerDetail.products',
-              icon: productsIcon,
+              icon: Basket,
             },
           ],
         },
