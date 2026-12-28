@@ -498,6 +498,9 @@ Import icons from `ing-react-icons`. App code does not use PrimeIcons classes or
 `primereact/icons`. Give an icon `aria-hidden="true"` when the text next to it, or the label of
 its button, already says what it means.
 
+The package writes its orange into the `style` of every icon, so a `text-*` class alone changes
+nothing. For another colour use `!text-inherit` or an important class such as `!text-[#d0021b]`.
+
 ## `useCustomIcon`
 
 `useCustomIcon(icon, options?)` binds any icon element (inline SVG, font

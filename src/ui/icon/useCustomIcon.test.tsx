@@ -101,6 +101,14 @@ describe('useCustomIcon', () => {
     expect(screen.getByTestId('icon').className).toContain('[&_svg]:size-12');
   });
 
+  it.each(['accent', 'brand'] as const)('makes the glyph white on the filled %s circle', (tone) => {
+    const { result } = setup({ tone });
+    const FilledIcon = result.current;
+
+    render(<FilledIcon data-testid="icon" />);
+    expect(screen.getByTestId('icon')).toHaveClass('text-white', '[&_svg]:!text-inherit');
+  });
+
   it('keeps a stable component identity across re-renders with the same inputs', () => {
     const options: UseCustomIconOptions = { size: 'md' };
     const { result, rerender } = setup(options);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Hide } from 'ing-react-icons';
+import { Menu } from 'ing-react-icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { resolveNavigation } from '@/routes/navigation';
@@ -57,10 +57,6 @@ export function ContextualSidebar() {
   const sidebarLabel = t(sidebar.ariaLabelKey);
   const sidebarTitle = t('nav.title');
   const toggleLabel = t(isCollapsed ? 'nav.sidebar.expand' : 'nav.sidebar.collapse');
-  const menuButtonClassName = twMerge(
-    'min-h-11 w-full !rounded-none text-left',
-    isCollapsed ? '!justify-center px-0 text-sm' : '!justify-start px-5 text-sm',
-  );
 
   return (
     <aside
@@ -84,7 +80,7 @@ export function ContextualSidebar() {
               onClick={() => setIsCollapsed((current) => !current)}
               className="inline-flex min-h-11 w-full items-center justify-center px-0 text-sm"
             >
-              <NavigationIcon icon={Hide} />
+              <NavigationIcon icon={Menu} />
             </button>
           }
         >
@@ -102,7 +98,9 @@ export function ContextualSidebar() {
                 aria-label={sidebarLabel}
                 items={menuItems}
                 selectedId={sidebar.activeItemId ?? undefined}
-                buttonClassName={menuButtonClassName}
+                // Collapsed, this padding centres the icon in the 4rem rail. Centring by flex would
+                // depend on the width of the menu, which can be wider than the rail.
+                buttonClassName="min-h-11 w-full !justify-start !rounded-none px-5 text-left text-sm"
                 onItemSelect={(item) => {
                   const resolvedItem = sidebar.items.find((candidate) => candidate.id === item.id);
                   if (resolvedItem) navigate(resolvedItem.path);

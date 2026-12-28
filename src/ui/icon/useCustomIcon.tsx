@@ -35,8 +35,12 @@ const toneClasses: Record<IconTone, string> = {
   /** Light surface with a subtle ring — icon color inherits `currentColor`. */
   outline: 'border border-[var(--border)] bg-[var(--surface)]',
   neutral: 'bg-[var(--surface-muted)] text-[var(--muted)]',
-  accent: 'bg-[var(--accent)] text-white',
-  brand: 'bg-[var(--navigation-accent)] text-white',
+  /**
+   * On a filled circle the glyph is white. Icons of `ing-react-icons` set their own orange in
+   * `style`, which only an `!important` class overrides.
+   */
+  accent: 'bg-[var(--accent)] text-white [&_svg]:!text-inherit',
+  brand: 'bg-[var(--navigation-accent)] text-white [&_svg]:!text-inherit',
 };
 
 export interface CustomIconProps extends HTMLAttributes<HTMLSpanElement> {

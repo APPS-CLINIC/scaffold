@@ -75,8 +75,8 @@ function NavigationTreeRow({ item, expandedIds, isCollapsed, depth }: Navigation
               onClick={() => navigate(item.path)}
               className={twMerge(
                 'flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-sm underline-offset-2 hover:underline',
+                // Collapsed, this padding centres the icon in the 4rem rail.
                 depth === 0 ? 'px-5' : 'px-3',
-                isCollapsed && 'justify-center px-0',
               )}
             >
               <NavigationIcon icon={item.icon} />
