@@ -492,20 +492,17 @@ alias only for the local compatibility package, so route and feature code do
 not depend on two IWA versions. Use it for the standard **Back to:** line and
 orange page H1 instead of recreating that structure locally.
 
-## `PrimeIcon` and `createPrimeIcon`
+## Icons
 
-`PrimeIcon` is the typed adapter for the PrimeIcons font already included by
-the IWA stack. It is decorative by default and becomes an accessible image when
-given `aria-label`. `createPrimeIcon(name)` returns a stable component reference
-for configuration-driven navigation; store that component in config instead of
-serializing or recreating React icon nodes.
+Icons do not live here: import them from `@/icons`. A component in this folder that shows a
+fixed icon imports it from there too.
 
 ## `useCustomIcon`
 
 `useCustomIcon(icon, options?)` binds any icon element (inline SVG, font
 glyph, emoji) into a ready-to-use component with **default circular styling
 built in**: a `rounded-full` badge (Tailwind-only) with the glyph centered
-inside. SVGs and PrimeIcons scale automatically with the selected circle size
+inside. SVGs scale automatically with the selected circle size
 and inherit `currentColor`; callers should not add a separate glyph-size class.
 
 ```tsx

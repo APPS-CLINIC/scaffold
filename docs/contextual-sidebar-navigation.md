@@ -241,11 +241,10 @@ mode.
 
 ### Navigation items
 
-Import the desired icon from the installed IWA icon package and assign the
-component to `icon`:
+Import the desired icon from `@/icons` and assign the component to `icon`:
 
 ```ts
-import { Settings } from 'ing-react-icons';
+import { Settings } from '@/icons';
 
 {
   id: 'dashboard',

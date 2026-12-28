@@ -51,12 +51,12 @@ time.
 ### Private design-system dependencies in this workspace
 
 This workspace intentionally has no access to the private registry for
-`iwa-react-components`, `ing-react-icons`, and `iwa-react-error-handling`.
+`iwa-react-components` and `iwa-react-error-handling`.
 Do not ask the user for registry access or credentials. Keep the real runtime
 imports; do not add fake package declarations or production replacements to
 make a build appear green.
 
-Vitest aliases IWA and the corporate icons to repository-owned test doubles,
+Vitest aliases IWA to a repository-owned test double,
 while exercising the real public PrimeReact components beneath the adapters.
 Lint and tests can run with the public dependencies represented in the lockfile.
 Full typecheck, production build, and visual verification against IWA require
@@ -97,7 +97,8 @@ src/
 ├─ features/
 │  └─ urlState/  # Zod list-query schema (1-based `page`), Redux mirror of the URL,
 │                # selectors, <UrlStateSync/>, useListQueryState (write hook)
-├─ ui/           # UI seam: IWA re-exports, ScreenHeading, GenericDataTable + cells, GenericSearch, TableFilters, DueDateFilter, MenuListAdapter, NavigationIcon, useCustomIcon, PrimeIcon, cx, toast
+├─ ui/           # UI seam: IWA re-exports, ScreenHeading, GenericDataTable + cells, GenericSearch, TableFilters, DueDateFilter, MenuListAdapter, NavigationIcon, useCustomIcon, cx, toast
+├─ icons/        # SVG icons from Figma as components, imported from `@/icons` (ADR 0016)
 ├─ routes/       # router.tsx, RootLayout, pages/
 ├─ styles/       # global.css (design tokens as CSS vars + Tailwind layers via PostCSS)
 ├─ i18n/         # i18next setup + typed messages (pl/en)

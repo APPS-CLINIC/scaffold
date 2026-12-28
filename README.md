@@ -103,11 +103,11 @@ npm run build      # type-check + production build
 > Uses **npm** with a committed `package-lock.json`. The Node version is pinned
 > via `.nvmrc` and `engines.node`.
 
-The IWA components, corporate icons, and IWA error-handling packages are private.
+The IWA components and IWA error-handling packages are private.
 This workspace has no access to their registry, so a complete install, typecheck,
 and production build must be verified in the corporate environment. Tests use
-repository-owned IWA and icon doubles with the real public PrimeReact components.
-These doubles are test-only and never replace the production dependencies.
+a repository-owned IWA double with the real public PrimeReact components.
+The double is test-only and never replaces the production dependencies.
 See [the agent guide](AGENTS.md#private-design-system-dependencies-in-this-workspace)
 for the validation boundary.
 
