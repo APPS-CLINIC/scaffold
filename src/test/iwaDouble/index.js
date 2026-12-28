@@ -87,7 +87,10 @@ function TopBarBase({ logo, items = [], children, onLogoClick, ...props }) {
     props,
     createElement('button', { type: 'button', onClick: onLogoClick }, logo),
     children,
-    items,
+    // The library draws an element with this odd role around each item.
+    items.map((item) =>
+      createElement('div', { key: item.key, role: `${item.props.label}-item`, tabIndex: 0 }, item),
+    ),
   );
 }
 
