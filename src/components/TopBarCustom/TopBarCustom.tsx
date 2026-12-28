@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'r
 import { TabMenu, TopBar } from '@/ui';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckMark, History, Logout, Search, Settings } from 'ing-react-icons';
+import { Check, Clock, Logout, Search, Settings } from 'ing-react-icons';
 import { useAppSelector } from '@/app/hooks';
 import { chooseLanguage } from '@/i18n';
 import { LANGUAGES, type LanguageOption } from '@/i18n/languages';
@@ -80,7 +80,7 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
           <TopBar.Item
             key="recently-viewed"
             menu={false}
-            icon={<History className="text-fg-primary" />}
+            icon={<Clock className="text-fg-primary" />}
             label={t('topbar.recentlyViewed')}
             onClick={closeMenus}
           />,
@@ -104,7 +104,7 @@ export const TopBarCustom = ({ navigation = true }: { navigation?: boolean }) =>
                 // tick would still show: the other languages get an empty box of the tick's width.
                 icon:
                   code === language.code ? (
-                    <CheckMark aria-hidden="true" className="h-5 w-5" />
+                    <Check aria-hidden="true" className="h-5 w-5" />
                   ) : (
                     <span aria-hidden="true" className="inline-block w-5" />
                   ),

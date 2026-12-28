@@ -3,7 +3,7 @@ import { act } from '@testing-library/react';
 import type * as IwaComponents from 'iwa-react-components';
 import type { MenuItem } from 'primereact/menuitem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CheckMark } from 'ing-react-icons';
+import { Check } from 'ing-react-icons';
 import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { TopBarCustom } from './TopBarCustom';
@@ -44,9 +44,7 @@ function languageMenu(): ItemMenu {
 
 /** For each language in the menu, whether its icon is the tick. */
 function tickedLanguages(): boolean[] {
-  return languageMenu().items.map(
-    (entry: MenuItem) => (entry.icon as ReactElement).type === CheckMark,
-  );
+  return languageMenu().items.map((entry: MenuItem) => (entry.icon as ReactElement).type === Check);
 }
 
 beforeEach(async () => {

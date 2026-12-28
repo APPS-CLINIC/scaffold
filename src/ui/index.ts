@@ -61,7 +61,9 @@ export type {
 export { BreadCrumb, type BreadCrumbItem, type BreadCrumbProps } from 'iwa-react-components';
 export { Refresh } from 'ing-react-icons';
 export { ScreenHeading, type ScreenHeadingItem, type ScreenHeadingProps } from './ScreenHeading';
+export { PrimeIcon, type PrimeIconName, type PrimeIconProps } from './PrimeIcon';
 export { PeriodPicker, type PeriodPickerProps } from './PeriodPicker';
+export { createPrimeIcon } from './createPrimeIcon';
 export {
   MenuListAdapter,
   type MenuListAdapterItem,

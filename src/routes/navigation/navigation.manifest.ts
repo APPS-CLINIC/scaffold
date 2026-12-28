@@ -1,5 +1,15 @@
-import { Basket, Calendar, Card, Chart, Home, Id, Security, Settings, Show } from 'ing-react-icons';
+import { Calendar, Chart, Security, Settings, Show } from 'ing-react-icons';
+// Deliberately not the `@/ui` barrel. These icons are built while this module is
+// evaluated, so pulling the whole barrel in makes the manifest depend on every UI
+// primitive being initialised first — an import cycle then leaves `createPrimeIcon`
+// undefined and fails with `(0 , createPrimeIcon) is not a function`.
+import { createPrimeIcon } from '@/ui/createPrimeIcon';
 import type { NavigationManifest } from './navigation.types';
+
+const dashboardIcon = createPrimeIcon('home');
+const generalDataIcon = createPrimeIcon('id-card');
+const limitsIcon = createPrimeIcon('credit-card');
+const productsIcon = createPrimeIcon('box');
 
 /**
  * The single editable definition for every navigation surface. Route
@@ -128,13 +138,13 @@ export const navigationManifest = {
               id: 'dashboard',
               segment: 'dashboard',
               labelKey: 'nav.customerDetail.dashboard',
-              icon: Home,
+              icon: dashboardIcon,
             },
             {
               id: 'general-data',
               segment: 'general-data',
               labelKey: 'nav.customerDetail.generalData',
-              icon: Id,
+              icon: generalDataIcon,
             },
             {
               id: 'cdd-crs-fatca',
@@ -164,13 +174,13 @@ export const navigationManifest = {
               id: 'limits',
               segment: 'limits',
               labelKey: 'nav.customerDetail.limits',
-              icon: Card,
+              icon: limitsIcon,
             },
             {
               id: 'products',
               segment: 'products',
               labelKey: 'nav.customerDetail.products',
-              icon: Basket,
+              icon: productsIcon,
             },
           ],
         },

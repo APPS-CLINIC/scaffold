@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Business } from 'ing-react-icons';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { Card, Status, useCustomIcon } from '@/ui';
+import { Card, PrimeIcon, Status, useCustomIcon } from '@/ui';
 import type { FacilityDetailsResponse } from './facilities.types';
 
-const FACILITY_GLYPH = <Business />;
+const FACILITY_GLYPH = <PrimeIcon name="briefcase" />;
 
 /** Label and value rows of the facility card. */
 function FacilityFields({ rows }: { rows: readonly { labelKey: MessageKey; value: string }[] }) {

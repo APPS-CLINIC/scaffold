@@ -14,27 +14,19 @@ function glyph(name: string) {
   };
 }
 
-export const Basket = glyph('Basket');
-export const Business = glyph('Business');
 export const Calendar = glyph('Calendar');
-export const Card = glyph('Card');
 export const Chart = glyph('Chart');
-export const CheckMark = glyph('CheckMark');
+export const Check = glyph('Check');
 export const ChevronDown = glyph('ChevronDown');
 export const ChevronRight = glyph('ChevronRight');
+export const Clock = glyph('Clock');
 export const Cross = glyph('Cross');
 export const Download = glyph('Download');
 export const Filter = glyph('Filter');
 export const Hide = glyph('Hide');
-export const History = glyph('History');
-export const Home = glyph('Home');
-export const Id = glyph('Id');
 export const Logout = glyph('Logout');
 export const Menu = glyph('Menu');
-export const Multicurrency = glyph('Multicurrency');
 export const NotificationError = glyph('NotificationError');
-export const Office = glyph('Office');
-export const PersonsThree = glyph('PersonsThree');
 export const Plus = glyph('Plus');
 export const Refresh = glyph('Refresh');
 export const Search = glyph('Search');

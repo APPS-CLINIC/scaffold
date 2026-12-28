@@ -3,8 +3,8 @@
  *
  * `vite.config.ts` aliases the package to this file for tests only, so no test loads the
  * real design system. That matters because `src/ui/index.ts` re-exports the package at
- * module top level: importing anything from `@/ui` — `twMerge` in a table cell, for
- * instance — pulls the whole library in, which is why even pure-logic tests
+ * module top level: importing anything from `@/ui` — `createPrimeIcon` in the navigation
+ * manifest, for instance — pulls the whole library in, which is why even pure-logic tests
  * depend on it resolving. Type checking and the production build still use the real
  * package; only the test runtime is swapped.
  *
