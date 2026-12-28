@@ -202,7 +202,7 @@ describe('TableFilters', () => {
         target: { value: 'ARCHIVAL' },
       });
 
-      act(() => dialogProps.current?.onSetVisibility(next));
+      act(() => dialogProps.current?.onSetVisibility?.(next));
 
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(onChange).not.toHaveBeenCalled();
