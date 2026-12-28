@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon } from 'primereact/icons/chevrondown';
-import { ActionLink, PrimeIcon, twMerge } from '@/ui';
+import { Chart, ChevronDown } from 'ing-react-icons';
+import { ActionLink, twMerge } from '@/ui';
 import { FmLimitTable } from './FmLimitTable';
 import { formatFmLimitTotal } from './fmLimits.formatters';
 import type { FmLimitGroup } from './fmLimits.types';
@@ -54,17 +54,19 @@ export function FmLimitSection({ group, name, expanded, onToggle }: FmLimitSecti
           )}
           onClick={onToggle}
         >
-          <ChevronDownIcon
+          <ChevronDown
             aria-hidden="true"
             className={twMerge(
-              'h-3 w-3 transition-transform motion-reduce:transition-none',
+              'h-4 w-4 transition-transform motion-reduce:transition-none',
               expanded && 'rotate-180',
             )}
           />
         </button>
       </div>
       <ActionLink
-        icon={<PrimeIcon name="chart-bar" className="text-base text-[var(--navigation-accent)]" />}
+        icon={
+          <Chart aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--navigation-accent)]" />
+        }
         label={t('customers.details.limits.fm.showChart')}
         onClick={showChart}
       />

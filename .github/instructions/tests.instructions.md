@@ -32,8 +32,8 @@ applyTo: 'src/**/*.test.{ts,tsx}'
 importOriginal<typeof IwaComponents>()), Status: ... }))`. `importOriginal`
   resolves to the double, so nothing loads the library.
 - Never mock `'@/ui'`. A factory replaces the whole module, and `@/ui` is a
-  barrel that also exports this repo's own primitives (`createPrimeIcon`,
-  `PrimeIcon`, `cx`, the adapters). Faking the barrel deletes them, and any
+  barrel that also exports this repo's own primitives (`useCustomIcon`, `cx`,
+  the adapters). Faking the barrel deletes them, and any
   module in the graph that reaches one dies with `No "<name>" export is defined
 on the "@/ui" mock`, far from the mock that caused it. Mock the barrel only to
   fake a local primitive on purpose, as `ContextualSidebar.test.tsx` does; then

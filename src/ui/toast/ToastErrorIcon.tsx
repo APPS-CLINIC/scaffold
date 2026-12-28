@@ -1,6 +1,6 @@
-import { PrimeIcon } from '../PrimeIcon';
+import { NotificationError } from 'ing-react-icons';
 
-/** The red cross before the text of a toast that reports a failure. */
+/** The red mark before the text of a toast that reports a failure. */
 export function ToastErrorIcon() {
-  return <PrimeIcon name="times-circle" className="text-base text-[#d0021b]" />;
+  return <NotificationError aria-hidden="true" className="h-5 w-5 shrink-0 text-[#d0021b]" />;
 }

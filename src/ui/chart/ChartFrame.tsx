@@ -10,7 +10,7 @@ import {
 } from 'react';
 import type { ComponentType, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download } from 'ing-react-icons';
+import { Cross, Download } from 'ing-react-icons';
 import { cx } from '../cx';
 import { useCustomIcon } from '../icon/useCustomIcon';
 import { ChartImageDialog } from './ChartImageDialog';
@@ -340,7 +340,7 @@ export function ChartFrame({
                     onClick={close}
                     className="-m-1 rounded p-1 text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
                   >
-                    <span aria-hidden="true" className="pi pi-times block text-base" />
+                    <Cross aria-hidden="true" className="h-5 w-5" />
                   </button>
                 </div>
                 <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-8 gap-y-3">
