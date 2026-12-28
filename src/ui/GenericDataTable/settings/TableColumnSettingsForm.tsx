@@ -18,6 +18,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Button, CustomizableDialog } from '@/ui';
 import { useTranslation } from 'react-i18next';
+import { Plus } from 'ing-react-icons';
 import { DialogHeading } from '../../DialogHeading';
 import {
   DIALOG_CONTENT_CLASS_NAME,
@@ -237,9 +238,9 @@ export function TableColumnSettingsForm<T extends object>({
             disabled={!canAddRow(draft)}
             onClick={addRow}
           >
-            <span
+            <Plus
               aria-hidden="true"
-              className="pi pi-plus text-xs text-[var(--navigation-accent)] group-disabled:text-[#b3bcc7]"
+              className="h-4 w-4 text-[var(--navigation-accent)] group-disabled:text-[#b3bcc7]"
             />
             <span className="underline underline-offset-2">{t('table.settings.addColumn')}</span>
           </button>

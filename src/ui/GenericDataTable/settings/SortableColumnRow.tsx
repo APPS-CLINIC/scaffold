@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { IconButton, Select, twMerge } from 'iwa-react-components';
 import { useTranslation } from 'react-i18next';
+import { Menu } from 'ing-react-icons';
 import type { GenericDataTableField, TableColumnOption } from '../GenericDataTable.types';
 import type { ColumnDraftRow } from './columnSettingsDraft';
 
@@ -67,7 +68,7 @@ export function SortableColumnRow<T extends object>({
         {...attributes}
         {...listeners}
       >
-        <span className="pi pi-bars" aria-hidden="true" />
+        <Menu aria-hidden="true" className="h-5 w-5" />
       </button>
       {row.added ? (
         <Select

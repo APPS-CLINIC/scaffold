@@ -301,7 +301,7 @@ describe('CustomersView export', () => {
     await user.click(within(exportDialog()).getByRole('button', { name: 'Download' }));
 
     const failure = await screen.findByText('Could not download the file. Please try again.');
-    expect(failure.parentElement?.querySelector('.pi-times-circle')).not.toBeNull();
+    expect(failure.parentElement?.querySelector('[data-icon="NotificationError"]')).not.toBeNull();
     expect(snackbar()).toMatchObject({ visibility: true, type: 'default' });
     expect(snackbar().closable).toBeUndefined();
   });

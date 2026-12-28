@@ -16,6 +16,7 @@ interface MockMenuItem {
 interface MockMenuListAdapterProps {
   items: MockMenuItem[];
   selectedId?: string;
+  buttonClassName?: string;
   onItemSelect?: (item: MockMenuItem) => void;
   'aria-label'?: string;
 }
@@ -34,8 +35,6 @@ interface MockNavigationIconProps {
 
 vi.mock('@/ui', () => ({
   twMerge: (...values: Array<string | false | undefined>) => values.filter(Boolean).join(' '),
-  createPrimeIcon: () => () => null,
-  PrimeIcon: () => <span aria-hidden="true" />,
   Snackbar: () => null,
   NavigationMenuItem: ({ mainNode }: { mainNode: ReactNode }) => <div>{mainNode}</div>,
   NavigationIcon: ({ role, 'aria-label': ariaLabel }: MockNavigationIconProps) => (
@@ -51,6 +50,7 @@ vi.mock('@/ui', () => ({
   MenuListAdapter: ({
     items,
     selectedId,
+    buttonClassName,
     onItemSelect,
     'aria-label': ariaLabel,
   }: MockMenuListAdapterProps) => (
@@ -59,6 +59,7 @@ vi.mock('@/ui', () => ({
         <button
           key={item.id}
           type="button"
+          className={buttonClassName}
           aria-current={item.id === selectedId ? 'page' : undefined}
           onClick={() => onItemSelect?.(item)}
         >
@@ -149,6 +150,22 @@ describe('ContextualSidebar', () => {
     expect(screen.getByRole('button', { name: i18n.t('nav.customers.all') })).toBeInTheDocument();
     expect(window.localStorage.getItem('scaffold.navigation.sidebar-collapsed')).toBe('true');
   });
+
+  it.each([
+    ['list', '/customers/all', 'nav.customers.all'],
+    ['tree', '/customers/42/general-data', 'nav.customerDetail.generalData'],
+  ] as const)(
+    'keeps the icons of the collapsed %s at the start of the row',
+    async (_, path, labelKey) => {
+      const user = userEvent.setup();
+      renderWithProviders(<ContextualSidebar />, { initialEntries: [path] });
+      await user.click(screen.getByRole('button', { name: i18n.t('nav.sidebar.collapse') }));
+
+      const row = screen.getByRole('button', { name: i18n.t(labelKey) });
+      expect(row).toHaveClass('px-4');
+      expect(row.className).not.toContain('justify-center');
+    },
+  );
 
   it('renders the default sidebar item for a section without dedicated items', () => {
     renderWithProviders(<ContextualSidebar />, { initialEntries: ['/groups'] });

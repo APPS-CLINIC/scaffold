@@ -181,7 +181,7 @@ describe('ToastProvider', () => {
     expect(onScreen('Downloaded')).toBe(false);
   });
 
-  it('draws the icon before the text, and the red cross for an error in the same bar', () => {
+  it('draws the icon before the text, and the red mark for an error in the same bar', () => {
     renderToasts();
 
     show({ message: 'Exporting', icon: <span data-testid="spinner" /> });
@@ -191,11 +191,11 @@ describe('ToastProvider', () => {
     );
 
     show({ message: 'Not downloaded', icon: <ToastErrorIcon /> });
-    const cross = screen
+    const mark = screen
       .getByText('Not downloaded')
-      .parentElement?.querySelector('.pi-times-circle');
-    expect(cross).not.toBeNull();
-    expect(cross).toHaveAttribute('aria-hidden', 'true');
+      .parentElement?.querySelector('[data-icon="NotificationError"]');
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
     expect(snackbar().type).toBe('default');
   });
 

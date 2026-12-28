@@ -1,5 +1,5 @@
+import { ChevronDown } from 'ing-react-icons';
 import { twMerge } from '@/ui';
-import { ChevronDownIcon } from 'primereact/icons/chevrondown';
 import type { GenericDataTableLabels } from '../GenericDataTable.types';
 
 interface RowExpansionButtonProps<T extends object> {
@@ -27,10 +27,10 @@ export function RowExpansionButton<T extends object>({
       aria-label={expanded ? labels.collapseRow(row) : labels.expandRow(row)}
       onClick={onToggle}
     >
-      <ChevronDownIcon
+      <ChevronDown
         aria-hidden="true"
         className={twMerge(
-          'h-3 w-3 transition-transform motion-reduce:transition-none',
+          'h-4 w-4 transition-transform motion-reduce:transition-none',
           expanded && 'rotate-180',
         )}
       />

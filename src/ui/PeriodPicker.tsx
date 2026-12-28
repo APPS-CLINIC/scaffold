@@ -1,5 +1,6 @@
 import { Calendar } from 'primereact/calendar';
 import { twMerge } from 'iwa-react-components';
+import { Calendar as CalendarIcon } from 'ing-react-icons';
 
 export interface PeriodPickerProps {
   /** A month ("01.2024") or a year ("2024"). */
@@ -46,9 +47,9 @@ export function PeriodPicker({
         )}
       />
       {/* The field opens the calendar itself; the icon only shows what it is. */}
-      <span
+      <CalendarIcon
         aria-hidden="true"
-        className="pi pi-calendar pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--navigation-accent)]"
+        className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--navigation-accent)]"
       />
     </span>
   );

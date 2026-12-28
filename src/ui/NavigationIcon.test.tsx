@@ -16,6 +16,16 @@ describe('NavigationIcon', () => {
     );
   });
 
+  it('draws the icon white on an orange circle', () => {
+    render(<NavigationIcon icon={ConfiguredIcon} />);
+    expect(screen.getByTestId('configured-icon')).toHaveClass('!text-inherit');
+    expect(screen.getByTestId('configured-icon').parentElement).toHaveClass(
+      'rounded-full',
+      'bg-[var(--navigation-accent)]',
+      'text-white',
+    );
+  });
+
   it('merges caller styling for controls such as the expand action', () => {
     render(<NavigationIcon icon={ConfiguredIcon} className="rotate-180" />);
     expect(screen.getByTestId('configured-icon').parentElement).toHaveClass('rotate-180');

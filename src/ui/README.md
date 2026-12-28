@@ -492,13 +492,14 @@ alias only for the local compatibility package, so route and feature code do
 not depend on two IWA versions. Use it for the standard **Back to:** line and
 orange page H1 instead of recreating that structure locally.
 
-## `PrimeIcon` and `createPrimeIcon`
+## Icons
 
-`PrimeIcon` is the typed adapter for the PrimeIcons font already included by
-the IWA stack. It is decorative by default and becomes an accessible image when
-given `aria-label`. `createPrimeIcon(name)` returns a stable component reference
-for configuration-driven navigation; store that component in config instead of
-serializing or recreating React icon nodes.
+Import icons from `ing-react-icons`. App code does not use PrimeIcons classes or
+`primereact/icons`. Give an icon `aria-hidden="true"` when the text next to it, or the label of
+its button, already says what it means.
+
+The package writes its orange into the `style` of every icon, so a `text-*` class alone changes
+nothing. For another colour use `!text-inherit` or an important class such as `!text-[#d0021b]`.
 
 ## `useCustomIcon`
 

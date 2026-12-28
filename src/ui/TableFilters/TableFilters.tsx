@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Cross, Filter } from 'ing-react-icons';
 import { ActionLink, IconTextButton } from '@/ui';
 import { TableFilterDialog } from './TableFilterDialog';
 import {
@@ -55,13 +56,13 @@ export function TableFilters({
       <div ref={controlsRef} className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <IconTextButton
           secondary
-          icon={<span aria-hidden="true" className="pi pi-sliders-h text-sm" />}
+          icon={<Filter aria-hidden="true" className="h-5 w-5" />}
           label={t('table.filters.open')}
           onClick={openDialog}
         />
         {appliedFilters.length > 0 ? (
           <ActionLink
-            icon={<span aria-hidden="true" className="pi pi-times text-sm" />}
+            icon={<Cross aria-hidden="true" className="h-4 w-4" />}
             label={t('table.filters.clear', { count: appliedFilters.length })}
             onClick={() => onChange({})}
           />

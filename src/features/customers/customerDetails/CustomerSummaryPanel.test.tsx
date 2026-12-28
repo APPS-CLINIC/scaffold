@@ -52,7 +52,7 @@ describe('CustomerSummaryPanel', () => {
     expect(screen.getAllByText('Rating')).toHaveLength(1);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(container.querySelector('.pi-briefcase')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="FolderOpen"]')).toBeInTheDocument();
   });
 
   it('labels the status by the dictionary', async () => {
@@ -142,7 +142,7 @@ describe('CustomerSummaryPanel', () => {
     expect(
       screen.getByText(i18n.t('customers.summaryPanel.column.identification')),
     ).toBeInTheDocument();
-    expect(container.querySelector('.pi-briefcase')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="FolderOpen"]')).toBeInTheDocument();
 
     resolveNewCustomer?.(
       new Response(JSON.stringify(customerSummaryResponseFixture), {

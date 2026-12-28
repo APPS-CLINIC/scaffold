@@ -7,7 +7,7 @@ export interface NavigationIconProps extends HTMLAttributes<HTMLSpanElement> {
   icon: NavigationIconComponent;
 }
 
-/** Applies consistent navigation sizing and color to any configured IWA icon. */
+/** The icon of a navigation item: white, on a circle of the navigation orange. */
 export const NavigationIcon = forwardRef<HTMLSpanElement, NavigationIconProps>(
   function NavigationIcon({ icon: Icon, className, ...rest }, ref) {
     return (
@@ -15,12 +15,13 @@ export const NavigationIcon = forwardRef<HTMLSpanElement, NavigationIconProps>(
         ref={ref}
         aria-hidden="true"
         className={cx(
-          'inline-flex h-6 w-6 shrink-0 items-center justify-center text-[var(--navigation-accent)]',
+          'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--navigation-accent)] text-white',
           className,
         )}
         {...rest}
       >
-        <Icon className="h-5 w-5" />
+        {/* Icons of `ing-react-icons` set their own orange in `style`: only `!` overrides it. */}
+        <Icon className="h-5 w-5 !text-inherit" />
       </span>
     );
   },

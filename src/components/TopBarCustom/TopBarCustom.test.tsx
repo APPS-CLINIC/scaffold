@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -34,6 +34,16 @@ describe('TopBarCustom', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: i18n.t('topbar.quickSearch') })).toBeInTheDocument();
   });
+
+  it.each(['topbar.recentlyViewed', 'topbar.quickSearch', 'topbar.myProfile'] as const)(
+    'draws the icon of %s in a ring',
+    (labelKey) => {
+      renderWithProviders(<TopBarCustom />);
+
+      const icon = screen.getByRole('button', { name: i18n.t(labelKey) }).querySelector('svg');
+      expect(icon?.parentElement).toHaveClass('rounded-full', 'border');
+    },
+  );
 
   it.each(['/customers/42', '/customers/42/general-data', '/customers/42/general-data/record-7'])(
     'keeps the global Customers tab active for customer path %s',
@@ -154,6 +164,34 @@ describe('TopBarCustom menus', () => {
     // It opens again after that.
     await user.click(screen.getByRole('button', { name: 'Polski' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Polski', 'Mój profil', 'Ustawienia'],
+    ['Mój profil', 'Polski', 'English'],
+  ])('closes the menu of %s when %s is clicked, which opens', async (first, second, option) => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: first }));
+    await user.click(screen.getByRole('button', { name: second }));
+
+    // One menu: the one of the second item.
+    expect(within(screen.getByRole('menu')).getByText(option)).toBeInTheDocument();
+
+    // A second click on the same item still closes its own menu.
+    await user.click(screen.getByRole('button', { name: second }));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('closes an open menu on a click on an item without a menu', async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(screen.getByRole('button', { name: 'Polski' }));
+    await user.click(screen.getByRole('button', { name: i18n.t('topbar.quickSearch') }));
+
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('closes an open menu on Escape', async () => {
