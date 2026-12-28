@@ -1,7 +1,13 @@
 import { isValidElement, type ReactElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createPaginatorTemplate, mapPageEvent, mapSortEvent } from './GenericDataTable.prime';
+import {
+  createDataTablePassThrough,
+  createPaginatorTemplate,
+  DATA_TABLE_CLASS_NAME,
+  mapPageEvent,
+  mapSortEvent,
+} from './GenericDataTable.prime';
 
 // The PrimeReact event shapes are the vendor's; the translation into this repo's
 // page/sort contract is ours, and it is pure. Testing it here keeps the mapping
@@ -95,5 +101,36 @@ describe('createPaginatorTemplate', () => {
 
     render(entry({ first: 1, last: 10, totalRecords: 22 } as never) as ReactElement);
     expect(screen.getByText('Showing 1-10 of 22')).toBeInTheDocument();
+  });
+});
+
+describe('DATA_TABLE_CLASS_NAME', () => {
+  it('keeps the page button height and gives a long number padding and a margin', () => {
+    // Fixed 32 px circles could not hold the four-digit numbers of a long list.
+    const classes = DATA_TABLE_CLASS_NAME.split(' ');
+    expect(classes).toContain('[&_.p-paginator-page]:!w-auto');
+    expect(classes).toContain('[&_.p-paginator-page]:!px-2');
+    expect(classes).toContain('[&_.p-paginator-page]:!mx-0.5');
+    expect(classes).toContain('sm:[&_.p-paginator-page]:!h-8');
+    expect(classes).not.toContain('[&_.p-paginator-page]:aspect-square');
+  });
+});
+
+describe('createDataTablePassThrough', () => {
+  it("lets the library's page buttons anywhere in the paginator grow sideways, but not an arrow", () => {
+    // The library's PaginatorTable draws its own 32 px page buttons in the paginator, some in a wrapper.
+    const root = createDataTablePassThrough('Customers', 'Pages', 'Per page', false).paginator
+      ?.root as { className?: string } | undefined;
+    const classes = root?.className?.split(' ') ?? [];
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'flex-wrap',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!w-auto',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:min-w-8',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!px-2',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:!mx-px',
+        '[&_button:not(:has(svg)):not(.p-paginator-page)]:tabular-nums',
+      ]),
+    );
   });
 });

@@ -373,3 +373,71 @@ derived from that object, so a wrong name still fails the type check.
 > nevermind, I see we use raw values, not labels. We have labels only for status
 
 No reply needed: the reviewer resolved it. The status labels are the subject of section 18.
+
+---
+
+# Answers to backend questions — currency names and chip labels
+
+Two questions from the backend in the team chat, each with the reply to paste. The people
+are named by role only.
+
+| #   | Who     | Question                                                       | Status |
+| --- | ------- | -------------------------------------------------------------- | ------ |
+| 22  | Backend | Can the FE keep the full ISO currency list without BE labels?  | Answer |
+| 23  | Backend | Do the Facilities and FM limits chips need labels from the BE? | Answer |
+
+**Before sending:** the answers describe the code in this repo. If the company version has
+other chip labels or group codes, correct the lists in section 23. `Intl.supportedValuesOf`
+needs Chrome or Edge 99 or later; the browser versions at the company are not checked.
+
+## 22. Backend — ISO currency list on the frontend
+
+> Czy spotkałeś się może z rozwiązaniem, że FE natywnie po swojej stronie trzyma pełną listę
+> kodów walut ISO bez otrzymywania etykiet od strony BE?
+
+**Reply:**
+
+Tak, da się to zrobić na FE bez etykiet z BE. Przeglądarka ma wbudowaną listę kodów ISO 4217
+razem z nazwami w danym języku. `Intl.supportedValuesOf('currency')` zwraca kody, a
+`new Intl.DisplayNames(['pl'], { type: 'currency' }).of('PLN')` zwraca „złoty polski”. Dla
+nieznanego kodu wraca sam kod. Kwoty i tak formatujemy przez `Intl.NumberFormat`. Zresztą dziś
+w Facilities i w limitach FM pokazujemy same kody (PLN, EUR), więc etykiet walut w ogóle nie
+potrzebujemy.
+
+Jedno zastrzeżenie: przeglądarka zna wszystkie waluty świata, a nie te, które obsługujemy.
+Jeśli filtr ma pokazywać tylko waluty, które są w danych, wystarczy, że BE przyśle same kody.
+Nazwy, jeśli będą potrzebne, dołożymy na FE.
+
+**Checked:** in Node, `Intl.supportedValuesOf('currency')` gave 162 codes; the Polish names
+were „złoty polski” for PLN and „euro” for EUR, and the unknown `XYZ` came back as `XYZ`.
+Amounts go through `Intl.NumberFormat` with `currencyDisplay: 'code'`
+(`facilities.formatters.ts`); the contract currency filter has PLN and EUR written in
+(`facilityTable.config.tsx`).
+
+## 23. Backend — labels for the Facilities and FM limits chips
+
+> Plus czy do chipsów na tabeli Facilities/limitach potrzebujesz otrzymywać dynamiczne etykiety
+> z strony BE?
+
+**Reply:**
+
+Nie, dynamicznych etykiet nie potrzebuję. Grupy w Facilities (Lending, TFS, Intraday,
+Investment, Limity karty, Inne) i typy w limitach FM (Settlement, Pre-settlement, Money Market)
+to stała lista na FE, z tłumaczeniami na FE. Od BE potrzebuję tylko stałych kodów: `LENDING`,
+`TFS`, `INTRADAY`, `INVESTMENT`, `CARD`, `OTHER`, `SETTLEMENT`, `PRE_SETTLEMENT`,
+`MONEY_MARKET`, `LOCAL`/`GLOBAL`. Do tego liczba pozycji w każdej grupie. Jeśli przyjdzie
+nieznany kod, pokażemy go tak, jak przyszedł.
+
+Etykiety z BE byłyby potrzebne tylko wtedy, gdyby biznes chciał dodawać nowe grupy bez wydania
+FE. Wtedy najprościej przez istniejący endpoint słowników `GET /api/dictionaries` (kod +
+etykieta), tak jak dla statusu klienta.
+
+Jedyne miejsce, gdzie pokazujemy surową wartość z BE, to filtr „Typ” w Facilities: lista typów
+przychodzi z BE i wyświetlamy ją bez zmian. Jeśli tam mają być ładne nazwy, to jest temat na
+słownik.
+
+**Checked:** the Facilities groups are written in `FACILITY_GROUPS`
+(`facilities.types.ts`) with the labels `facilities.group.*`; the BE sends only
+`view.groupCounts`. The FM limit types are written in `FM_LIMIT_TYPES` (`fmLimits.types.ts`)
+with the labels `customers.details.limits.fm.type.*`. The type filter takes
+`view.facilityTypes` and shows each value as its own label.
