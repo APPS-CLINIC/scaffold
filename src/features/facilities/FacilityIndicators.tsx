@@ -1,50 +1,30 @@
-import type { ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chart, Security } from 'ing-react-icons';
+import {
+  Chart,
+  FolderOpen,
+  InvoiceZloty,
+  OnePerson,
+  Security,
+  Swap,
+  Zgrupuj,
+} from 'ing-react-icons';
 import type { MessageKey } from '@/i18n/messages/pl';
-import { InfoPopover, PrimeIcon } from '@/ui';
+import { InfoPopover } from '@/ui';
 import type { FacilityIndicator, FacilityRow } from './facilities.types';
 
 const indicators: readonly {
   kind: FacilityIndicator;
-  icon: ReactNode;
+  icon: ComponentType<{ className?: string }>;
   labelKey: MessageKey;
 }[] = [
-  {
-    kind: 'creditAccounts',
-    icon: <PrimeIcon name="credit-card" className="!text-base" />,
-    labelKey: 'facilities.indicator.creditAccounts',
-  },
-  {
-    kind: 'currencies',
-    icon: <PrimeIcon name="database" className="!text-base" />,
-    labelKey: 'facilities.indicator.currencies',
-  },
-  {
-    kind: 'borrowers',
-    icon: <PrimeIcon name="users" className="!text-base" />,
-    labelKey: 'facilities.indicator.borrowers',
-  },
-  {
-    kind: 'collaterals',
-    icon: <Security aria-hidden="true" className="h-5 w-5" />,
-    labelKey: 'facilities.indicator.collaterals',
-  },
-  {
-    kind: 'structure',
-    icon: <PrimeIcon name="building" className="!text-base" />,
-    labelKey: 'facilities.indicator.structure',
-  },
-  {
-    kind: 'ownership',
-    icon: <PrimeIcon name="briefcase" className="!text-base" />,
-    labelKey: 'facilities.indicator.ownership',
-  },
-  {
-    kind: 'ratings',
-    icon: <Chart aria-hidden="true" className="h-5 w-5" />,
-    labelKey: 'facilities.indicator.ratings',
-  },
+  { kind: 'creditAccounts', icon: InvoiceZloty, labelKey: 'facilities.indicator.creditAccounts' },
+  { kind: 'currencies', icon: Swap, labelKey: 'facilities.indicator.currencies' },
+  { kind: 'borrowers', icon: OnePerson, labelKey: 'facilities.indicator.borrowers' },
+  { kind: 'collaterals', icon: Security, labelKey: 'facilities.indicator.collaterals' },
+  { kind: 'structure', icon: Zgrupuj, labelKey: 'facilities.indicator.structure' },
+  { kind: 'ownership', icon: FolderOpen, labelKey: 'facilities.indicator.ownership' },
+  { kind: 'ratings', icon: Chart, labelKey: 'facilities.indicator.ratings' },
 ];
 
 export interface FacilityIndicatorsProps {
@@ -60,7 +40,7 @@ export function FacilityIndicators({ facility, onOpenRelated }: FacilityIndicato
       className="inline-flex shrink-0 items-center gap-0.5"
       aria-label={t('facilities.indicators')}
     >
-      {indicators.map(({ kind, icon, labelKey }) => {
+      {indicators.map(({ kind, icon: Icon, labelKey }) => {
         const entries = facility.indicators[kind];
         const label = t(labelKey);
         return (
@@ -70,7 +50,7 @@ export function FacilityIndicators({ facility, onOpenRelated }: FacilityIndicato
             muted={entries.length === 0}
             trigger={
               <>
-                {icon}
+                <Icon className="h-5 w-5" />
                 {entries.length > 0 ? (
                   <span
                     aria-hidden="true"
